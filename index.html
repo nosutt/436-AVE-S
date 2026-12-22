@@ -54,7 +54,11 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot);touch-
 #dock{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:10px;justify-items:center;pointer-events:none}
 #dock>*{pointer-events:auto;max-width:100%}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
-#rooms{display:none}body.walk #views{display:none}body.walk #rooms{display:flex}
+.scr{position:relative;overflow:hidden}#rS{display:none}body.walk #vS{display:none}body.walk #rS{display:block}
+.arr{position:absolute;top:0;bottom:0;width:58px;display:flex;align-items:center;padding:0 7px}
+.arr.r{right:0;justify-content:flex-end;background:linear-gradient(90deg,transparent,var(--panel) 45%)}.arr.l{left:0;background:linear-gradient(-90deg,transparent,var(--panel) 45%)}
+.arr svg{width:30px;height:30px;padding:5px;border-radius:50%;background:var(--hot);fill:none;stroke:var(--panel);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#bReset{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(max(16px,env(safe-area-inset-top)) + 60px);background:var(--hot);color:var(--panel);border-radius:99px;padding:0 20px;box-shadow:0 2px 18px #0003;white-space:nowrap}
 .strip button{flex:none;min-height:40px;padding:0 13px;border-radius:10px;font-size:15px;font-weight:500}
 .strip button[aria-pressed=true]{background:var(--fill);font-weight:700}
 #main{display:flex;gap:10px;padding:6px}
@@ -72,6 +76,7 @@ body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-botto
 </style>
 <header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v17</p></header>
 <button id="bNote" class="ghost" aria-expanded="false" aria-controls="notes">Notes</button>
+<button id="bReset" class="ghost" hidden>Reset model</button>
 <div id="toast" class="card" role="status" hidden></div>
 
 <section id="opts" class="card" aria-label="Display options">
@@ -81,12 +86,12 @@ body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-botto
   <button class="row" role="switch" id="oSpin" aria-checked="true">Autorotate<span class="sw"></span></button>
   <button class="row" role="switch" id="oMotion" aria-checked="true">Motion<span class="sw"></span></button>
   <div class="blk"><span>Room scan 12.4</span><div class="seg" id="sScan" role="group" aria-label="Room scan"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">Overlay</button><button data-v="2" aria-pressed="false">Scan only</button></div></div>
-  <div class="blk" style="border-top:1px solid var(--line);padding-bottom:0"><span><label for="cut">Cut from the floor up</label><output id="cutv" for="cut">Off</output></span><input type="range" id="cut" min="0" max="4.6" step="0.01" value="0"></div>
+  <div class="blk" id="cutB" style="border-top:1px solid var(--line);padding-bottom:0"><span><label for="cut">Cut from the floor up</label><output id="cutv" for="cut">Off</output></span><input type="range" id="cut" min="0" max="4.6" step="0.01" value="0"></div>
 </section>
 
 <div id="dock">
-  <nav id="views" class="card strip" aria-label="Preset views"></nav>
-  <nav id="rooms" class="card strip" aria-label="Glide to a room"></nav>
+  <div class="scr card" id="vS"><nav id="views" class="strip" aria-label="Preset views"></nav><button class="arr l" tabindex="-1" aria-label="Show earlier views" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr r" tabindex="-1" aria-label="Show more views" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="scr card" id="rS"><nav id="rooms" class="strip" aria-label="Glide to a room"></nav><button class="arr l" tabindex="-1" aria-label="Show earlier rooms" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr r" tabindex="-1" aria-label="Show more rooms" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="main" class="card">
     <div class="seg" id="sScope" role="group" aria-label="Scope"><button data-v="0" aria-pressed="true">Bedroom</button><button data-v="1" aria-pressed="false">Floor</button></div>
     <div class="seg" id="sLight" role="group" aria-label="Light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div>
@@ -111,15 +116,16 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
 #box .top,#box .bot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px}#box .bot{justify-content:center}
 #rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:12px 0}#rail::-webkit-scrollbar{display:none}
 #rail figure{flex:0 0 100%;scroll-snap-align:center;margin:0;display:flex;align-items:center;justify-content:center;padding:0 8px;height:100%}#rail img{width:auto;height:auto;max-width:100%;max-height:100%;border-radius:6px;object-fit:contain}
-@media(min-width:900px){body.open #stage,body.open #dock{right:400px}body.open #bNote{display:none}body.open #toast{left:calc(50% - 200px)}}
+@media(min-width:900px){body.open #stage,body.open #dock{right:400px}body.open #bNote{display:none}body.open #toast,body.open #bReset{left:calc(50% - 200px)}}
 @media(max-width:899px){
  #notes{left:0;width:auto;top:34%;border-radius:18px 18px 0 0;padding-top:14px}
  #opts{display:none;top:auto;left:16px;right:16px;width:auto;bottom:calc(130px + env(safe-area-inset-bottom));max-height:54%}body.opt #opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}#opts .blk{grid-column:1/-1;padding:6px 0 7px}#opts .row{border-top:1px solid var(--line)}
  #bOpt{display:block}
- .strip{margin:0 -4px}
+ .scr{margin:0 -4px}
+ body.cutting #opts{grid-template-columns:minmax(0,1fr);padding:6px 16px 8px}body.cutting #opts>:not(#cutB){display:none}body.cutting #cutB{border-top:0!important;padding:4px 0 0}
 }
 @media(max-width:480px){#head{padding:9px 13px}#head h1{font-size:17px}#head p{display:none}#main{gap:6px;padding:5px}#main{gap:5px}#main .seg button{padding:0 6px;font-size:13px}#main .ghost{padding:0 8px;font-size:13px}.tag{font-size:13px;padding:2px 10px}}
-@media(max-height:520px){#head p{display:none}#dock{display:flex;justify-content:center;align-items:end}.strip{margin:0;flex:0 1 auto;align-self:center}#main{flex:none}#opts{bottom:86px!important;top:auto}#opts{max-height:calc(100% - 140px)}}
+@media(max-height:520px){#head p{display:none}#dock{display:flex;justify-content:center;align-items:end}.scr{margin:0;flex:0 1 auto;align-self:center}#bReset{top:calc(max(16px,env(safe-area-inset-top)))}#main{flex:none}#opts{bottom:86px!important;top:auto}#opts{max-height:calc(100% - 140px)}#opts .blk:not(#cutB){grid-column:auto;order:-1;align-self:end}#opts .blk:first-child{order:-2}body.cutting #dock{visibility:hidden}body.cutting #dock>*{pointer-events:none}body.cutting #opts{bottom:max(10px,env(safe-area-inset-bottom))!important;padding:2px 16px 4px}body.cutting #cutB>span{margin:0}}
 </style>
 <aside id="notes" hidden aria-label="Project notes">
   <button id="bX" class="ghost">Close</button>
@@ -137,9 +143,9 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
   <div class="gh"><h3>Renders</h3><div class="seg gl" role="group" aria-label="Render light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div></div>
   <div id="gal"></div>
   <h3>Walk through</h3>
-  <p class="small">Press Walk through to stand in the bedroom at adult eye level. Put your left thumb anywhere on the left side to walk, and your right thumb on the right side to look around. A tap on the floor, or a room name at the top, glides you there. On a computer, drag the same two sides, or use W A S D and the arrow keys.</p>
+  <p class="small">Press Walk through to stand in the bedroom at adult eye level. Put your left thumb anywhere on the left side to walk, and your right thumb on the right side to look around. A tap on the floor, or a room name at the top, glides you there. On a computer, drag the same two sides, or use W A S D and the arrow keys. Shower doors stand open and you can walk straight through them.</p>
   <h3>Changes made for this presentation</h3>
-  <p class="small">These are not in the v17 Blender file: king bed at full size, matte white lenses in the eight cans, closet doors shut in bedrooms 2, 3 and 4, wood thresholds at 11 openings and marble at the three bath doors, 24" bath floor tile, tiled shower curbs about 4½" high with quartz caps, linear shower drains, and a leftover baseboard removed from the bath doorway. A plain ceiling closes the stairwell so the third floor stays hidden.</p>
+  <p class="small">These are not in the v17 Blender file: king bed at full size, matte white lenses in the eight cans, closet doors shut in bedrooms 2, 3 and 4, one matte white on all walls, ceilings, doors and trim, a 66" freestanding tub with a brass floor filler, a 30" painted door and wall for the primary toilet room in place of its glass, wood thresholds at 11 openings and marble at the three bath doors, 24" bath floor tile, tiled shower curbs about 4½" high with quartz caps, linear shower drains, and a leftover baseboard removed from the bath doorway. A plain ceiling closes the stairwell so the third floor stays hidden.</p>
   <h3>About the light</h3>
   <p class="small">North is the front of the house, with the four-panel doors. Day shows a morning sun 30° north of due east and 38° above the horizon. It is a presentation setting, not a date and time, and neighboring buildings are not included. Night has no sun, and brightness is set by eye rather than from fixture data.</p>
 </aside>

@@ -40,7 +40,7 @@ const U={mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{valu
 const lin=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
 const M={ // base colours and roughness as set in the Blender file
  'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.85,.85,.84,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
- 'Fixture - Reflector (black)':[.004,.004,.004,.6],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
+ 'Fixture - Reflector (black)':[.11,.085,.06,.7],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
  'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.87,.865,.85,.95],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
  'Porcelain / Acrylic - Gloss White':[.92,.92,.905,.3],'Saddle - Marble':[.8,.79,.76,.2],'Tile - Bath Floor Quartzite 12x12':[1,1,1,.35,0,'stone'],'Tile - Shower Wall Glazed 3x12 Stack':[1,1,1,.18,0,'shower'],
  'Window Frame - White (Marvin-style)':[.88,.88,.86,.35],'Wood - Floors and Thresholds':[1,1,1,.42,0,'wood'],'Wood - Thresholds':[.85,.8,.76,.4,0,'wood'],'Marble - Bath Thresholds':[1.05,1.05,1.05,.3,0,'stone'],
@@ -137,7 +137,7 @@ const loadFloor=()=>floorP??=(async()=>{
  for(const[x0,x1,y0,y1]of[[-5.1,4.48,-17.35,-6.4],[-5.1,2.93,-6.4,-2.44],[-5.1,-2.44,-2.44,2.2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.3,y1-y0),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B((x0+x1)/2,(y0+y1)/2,3.075));m.castShadow=true;G.floor.add(m)}
  {const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.44,10.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B(-1.56,-7.76,2.69));m.castShadow=true;G.floor.add(m)} // space above the lower hall ceiling
  // real reflections in the four bath mirrors, drawn only while walking
- for(const[x0,x1,y,s]of[[-4.87,-4.36,-10.869,1],[-4.87,-4.25,-8.330,-1],[.165,1.97,-2.523,-1],[1.43,3.4,-10.523,-1]]){const m=new Reflector(new THREE.PlaneGeometry(x1-x0-.002,.998),{textureWidth:small?640:1280,textureHeight:Math.round((small?640:1280)/(x1-x0)),clipBias:.002,multisample:small?0:4,shader:MSH});m.position.copy(B((x0+x1)/2,y,1.605));if(s>0)m.rotation.y=Math.PI;m.visible=st.walk;MIR.push(m);G.floor.add(m)}
+ for(const[x0,x1,y,s]of[[-4.87,-4.36,-10.869,1],[-4.87,-4.25,-8.330,-1],[.165,1.97,-2.523,-1],[1.43,3.4,-10.523,-1]]){const m=new Reflector(new THREE.PlaneGeometry(x1-x0-.002,.998),{textureWidth:small?1024:1400,textureHeight:Math.round((small?1024:1400)/(x1-x0)),clipBias:.002,multisample:small?2:4,shader:MSH});m.position.copy(B((x0+x1)/2,y,1.605));if(s>0)m.rotation.y=Math.PI;m.visible=st.walk;MIR.push(m);G.floor.add(m)}
  needShadow=true; // stands in for the storey above the stair, shadow only
  done.floor=true;
 })().catch(e=>{floorP=null;throw e});
@@ -154,7 +154,7 @@ const bgD=new THREE.Color('#d5dde3'), bgN=new THREE.Color('#0e1524'),wtD=new THR
 const indoors=()=>{const p=C.position,x=p.x,y=-p.z;return p.y>0&&p.y<2.9&&((x>-2.36&&x<2.8&&y>-6.35&&y<2.68)||(x>-4.95&&x<2.8&&y>-6.35&&y<2.07)||(x>-4.95&&x<4.34&&y>-17.2&&y<-6.35))};
 let padX=0,baseEV=1,adapt=1;
 // like an eye adjusting: rooms without windows brighten a little as you walk into them
-const DIM=[[-5,-2.45,-4.3,-2.45,3],[-2.4,-.7,-13.2,-2.45,1.6],[-5,-2.1,-8.2,-4.3,1.35],[-4.4,-2.9,-13.2,-10.9,1.9],[-3.1,-.9,-13.2,-10.9,1.45]];
+const DIM=[[-.77,.28,-6.35,-4.93,1.7],[-5,-2.45,-4.3,-2.45,3],[-2.4,-.7,-13.2,-2.45,1.6],[-5,-2.1,-8.2,-4.3,1.35],[-4.4,-2.9,-13.2,-10.9,1.9],[-3.1,-.9,-13.2,-10.9,1.45]];
 function adaptTo(dt){let g=1;if(st.walk)for(const[a,b,c,d,m]of DIM)if(W.x>a&&W.x<b&&W.y>c&&W.y<d){g=1+(m-1)*(1-.6*U.mix.value);break}if(st.walk&&W.y<-2.45)g*=1+.55*U.mix.value;
  if(Math.abs(g-adapt)>.004){adapt+=(g-adapt)*(st.motion?1-Math.exp(-dt/650):1);R.toneMappingExposure=baseEV*adapt;dirty=Math.max(dirty,2)}}
 function lightTo(k){ U.mix.value=k; sun.intensity=SUN_E*(1-k); sky.lerpColors(bgD,bgN,k); wallTone.lerpColors(wtD,wtN,k); baseEV=2.35+(1.25-2.35)*k; R.toneMappingExposure=baseEV*adapt; for(const [m,a,b] of glow)m.color.lerpColors(a,b,k); dirty=4 }
@@ -197,9 +197,18 @@ sw('oMotion','motion',()=>{if(!st.motion)for(const[k,t]of[...tweens]){t.fn(1);tw
 onseg('sScope',n=>n!==st.scope&&setScope(n)); onseg('sLight',setLight); onseg('sScan',setScan); onseg('sTex',n=>{st.clay=n;seg('sTex',n);const a=U.clay.value;tween('clay',500,t=>{U.clay.value=a+(n-a)*t})});
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)});
 const ft=m=>{const i=Math.round(m/.0254);return Math.floor(i/12)+"'-"+i%12+'"'};
-$('cut').addEventListener('input',e=>{st.cut=+e.target.value;cut.constant=st.cut>.02?-(st.cut+.005):100;$('cutv').textContent=st.cut>.02?ft(st.cut):'Off';show()});
-$('bOpt').onclick=()=>{const o=document.body.classList.toggle('opt');$('bOpt').setAttribute('aria-expanded',o)};
-function notes(o){ st.notes=o; const n=$('notes'); $('bNote').setAttribute('aria-expanded',o); const w=innerWidth>=900; document.body.classList.remove('opt');
+const phone=()=>innerWidth<900;
+function setCut(v){ st.cut=v; cut.constant=v>.02?-(v+.005):100; $('cut').value=v; $('cutv').textContent=v>.02?ft(v):'Off'; $('bReset').hidden=!(v>.02)||st.walk; show() }
+const whole=()=>{ const a=st.cut; if(a>.02)tween('cut',500,t=>setCut(t<1?a*(1-ease(t)):0)); else setCut(0) };
+function opt(o,slim=false){ document.body.classList.toggle('opt',o); document.body.classList.toggle('cutting',o&&slim); $('bOpt').setAttribute('aria-expanded',o) }
+$('cut').addEventListener('input',e=>{ tweens.delete('cut'); hold=performance.now()+4000; if(phone()&&document.body.classList.contains('opt'))opt(true,true); setCut(+e.target.value) }); // on a phone the window drops to just the slider, so the cut is in view
+$('bReset').onclick=whole;
+$('bOpt').onclick=()=>{ const c=document.body.classList; if(c.contains('cutting'))opt(true); else opt(!c.contains('opt')) };
+addEventListener('pointerdown',e=>{ if(document.body.classList.contains('opt')&&!e.target.closest('#opts,#bOpt,#bReset'))opt(false) },true);
+// arrows on bars that run past the edge of the screen
+const bars=['vS','rS'].map(i=>{ const w=$(i),n=w.querySelector('.strip'),[l,r]=w.querySelectorAll('.arr'),f=()=>{const m=n.scrollWidth-n.clientWidth;l.hidden=!(m>6&&n.scrollLeft>6);r.hidden=!(m>6&&n.scrollLeft<m-6)};
+ const go_=d=>{const a=n.scrollLeft,b=Math.max(0,Math.min(n.scrollWidth-n.clientWidth,a+d*n.clientWidth*.7));tween('bar'+i,320,t=>n.scrollLeft=a+(b-a)*ease(t),f)}; l.onclick=()=>go_(-1); r.onclick=()=>go_(1); n.addEventListener('scroll',f,{passive:true}); new ResizeObserver(f).observe(n); return f });
+function notes(o){ st.notes=o; const n=$('notes'); $('bNote').setAttribute('aria-expanded',o); const w=innerWidth>=900; opt(false);
  if(o){n.hidden=false;document.body.classList.add('open')} else document.body.classList.remove('open'); fit();
  tween('notes',420,t=>{const k=o?1-ease(t):ease(t);n.style.transform=w?`translateX(${k*100}%)`:`translateY(${k*100}%)`},()=>{if(!o)n.hidden=true;n.style.transform=''}) }
 $('bNote').onclick=()=>notes(true); $('bX').onclick=()=>notes(false);
@@ -284,8 +293,8 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up); cv.
 $('rooms').innerHTML=ROOMS.map((r,i)=>`<button data-i="${i}">${r[0]}</button>`).join('');
 $('rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=ROOMS[+b.dataset.i];for(const c of $('rooms').children)c.setAttribute('aria-pressed',c===b);glide(r[1],r[2],[r[3],r[4]])});
 const WALK=innerWidth<520?'Walk':'Walk through'; $('bWalk').textContent=WALK;
-async function setWalk(on){ if(on===st.walk)return; if(on){try{await loadNav();await setScope(1,true)}catch{toast('Walk mode did not load. Try again.',4000);return} if(!done.floor)return; st.walk=true}else st.walk=false;
- $('bWalk').setAttribute('aria-pressed',on);$('bWalk').textContent=on?'Exit':WALK;document.body.classList.toggle('walk',on);document.body.classList.remove('opt');O.enabled=!on;tweens.delete('cam');keys.clear();dropAll();
+async function setWalk(on){ if(on===st.walk)return; if(on){try{await loadNav();await setScope(1,true)}catch{toast('Walk mode did not load. Try again.',4000);return} if(!done.floor)return; tweens.delete('cut'); st.walk=true; setCut(0); if(st.scan)setScan(0); if(st.clay){st.clay=0;seg('sTex',0);U.clay.value=0;tweens.delete('clay')} }else st.walk=false;
+ $('bWalk').setAttribute('aria-pressed',on);$('bWalk').textContent=on?'Exit':WALK;document.body.classList.toggle('walk',on);opt(false);for(const f of bars)f();O.enabled=!on;tweens.delete('cam');keys.clear();dropAll();
  if(on){$('tags').style.display='none';W.x=ROOMS[0][1];W.y=ROOMS[0][2];W.yaw=Math.atan2(ROOMS[0][4]-W.y,ROOMS[0][3]-W.x);W.pitch=0;W.path=null;fit();eye();dirty=4;for(const c of $('rooms').children)c.setAttribute('aria-pressed',c.dataset.i==='0');toast(matchMedia('(pointer:coarse)').matches?'Left thumb walks. Right thumb looks around.':'Drag the left side to walk and the right side to look. W A S D also works.',6000)}
  else{$('tags').style.display='';toast('');fit();const d=new THREE.Vector3();C.getWorldDirection(d);O.target.copy(C.position).addScaledVector(d,1);go('plan')} }
 $('bWalk').onclick=()=>setWalk(!st.walk);
