@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>436 Ave S second floor</title>
+<meta name="claude:search" content="Interactive 3D presentation of the finished second floor at 436 Ave S, Brooklyn, centred on the Primary Suite with its groin vault, dormer and LED cove. Orbit the model or walk through the rooms, switch between day and night light, bedroom or whole floor, compare the room scan, cut from the floor up, and browse day and night renders. An architectural walkthrough and lighting study in plaster white and walnut.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* One palette per lighting mode: plaster + walnut by day, walnut + linen by night. The page's own Day/Night switch sets it. */
+:root{color-scheme:light;--panel:#fffdf9;--ink:#2a1c13;--soft:#6d5b4e;--line:#e2d9cf;--fill:#f1ebe3;--on:#4a2d1b;--onink:#fffaf2;--sky:#d5dde3;--hot:#a4501c}
+:root.night{color-scheme:dark;--panel:#21170f;--ink:#f8ecdc;--soft:#c3ad97;--line:#443225;--fill:#33251a;--on:#ffdfb0;--onink:#2a1c13;--sky:#0e1524;--hot:#ffc98a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sky)}
+body{color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#stage{position:absolute;inset:0;touch-action:none}
+#stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;background:var(--panel);color:var(--ink);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:500;box-shadow:0 1px 6px #0003;will-change:transform}
+.tag b{font-weight:700;margin-left:6px}
+#tags svg{position:absolute;inset:0;width:100%;height:100%}
+#tags line{stroke:var(--panel);stroke-width:1.5}#tags circle{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+#load{position:absolute;inset:0;z-index:9;background:var(--sky);display:grid;place-content:center;gap:14px;padding:24px;text-align:center}
+#load h2{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:700}
+#load p{margin:0;color:var(--soft)}
+#bar{height:6px;width:min(320px,70vw);border-radius:9px;background:var(--line);overflow:hidden;margin:auto}#bar i{display:block;height:100%;width:0;background:var(--hot)}
+</style>
+<div id="stage"><div id="tags" aria-hidden="true"><svg></svg></div><div class="stick" id="stickL" aria-hidden="true"><i></i></div><div class="stick" id="stickR" aria-hidden="true"><i></i></div></div>
+<div id="load"><h2>436 Ave S, second floor</h2><div id="bar"><i></i></div><p id="msg" role="status">Loading the model…</p></div>
+
+<style>
+.card{background:var(--panel);border-radius:14px;box-shadow:0 2px 18px #0002}
+#head{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));padding:12px 16px}
+#head h1{margin:0;font-size:20px;line-height:1.15;font-weight:700}#head p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+#opts{position:absolute;z-index:4;left:max(16px,env(safe-area-inset-left));top:calc(max(16px,env(safe-area-inset-top)) + 80px);width:262px;padding:8px 14px 12px;max-height:calc(100% - 250px);overflow:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;width:100%;padding:0;text-align:left}
+.row+.row,.row+div,div+.row{border-top:1px solid var(--line)}
+.sw{flex:none;width:42px;height:25px;border-radius:99px;background:var(--line);position:relative}.sw::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:var(--panel);box-shadow:0 1px 3px #0005}
+[aria-checked=true] .sw{background:var(--on)}[aria-checked=true] .sw::after{left:20px}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px}
+.seg button{flex:1 1 auto;min-height:38px;padding:0 13px;border-radius:8px;font-weight:600;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+.blk{padding:9px 0 11px}.blk>span{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.blk output{font-weight:600;font-variant-numeric:tabular-nums}
+.blk .seg button{padding:0 4px;font-size:14px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot);touch-action:pan-y}
+#dock{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:10px;justify-items:center;pointer-events:none}
+#dock>*{pointer-events:auto;max-width:100%}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+#rooms{display:none}body.walk #views{display:none}body.walk #rooms{display:flex}
+.strip button{flex:none;min-height:40px;padding:0 13px;border-radius:10px;font-size:15px;font-weight:500}
+.strip button[aria-pressed=true]{background:var(--fill);font-weight:700}
+#main{display:flex;gap:10px;padding:6px}
+#bOpt{display:none}
+#bWalk{background:var(--hot);color:var(--panel);white-space:nowrap}
+.stick{position:absolute;z-index:2;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none}
+.stick::before{content:"";position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff73;box-shadow:0 0 0 1px #0002,inset 0 0 22px #ffffff26}
+.stick i{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;background:#ffffff8c;border:1.5px solid #ffffffb3;box-shadow:0 2px 10px #0004}
+body.walk #stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.walk #head,body.walk #opts,body.walk #bOpt,body.walk #sScope,body.walk #bNote{display:none}
+body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-bottom:0;gap:8px}body.walk #main{order:-1}body.walk #toast{top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
+.ghost{min-height:44px;padding:0 14px;font-weight:600;border-radius:10px;background:var(--fill)}
+#bNote{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:var(--panel);box-shadow:0 2px 18px #0002}
+#toast{position:absolute;z-index:6;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);padding:8px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);text-align:center}
+</style>
+<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v17</p></header>
+<button id="bNote" class="ghost" aria-expanded="false" aria-controls="notes">Notes</button>
+<div id="toast" class="card" role="status" hidden></div>
+
+<section id="opts" class="card" aria-label="Display options">
+  <div class="blk"><div class="seg" id="sTex" role="group" aria-label="Surface"><button data-v="0" aria-pressed="true">Texture</button><button data-v="1" aria-pressed="false">Clay</button></div></div>
+  <button class="row" role="switch" id="oLabels" aria-checked="true">Labels<span class="sw"></span></button>
+  <button class="row" role="switch" id="oCrease" aria-checked="false">Creases<span class="sw"></span></button>
+  <button class="row" role="switch" id="oSpin" aria-checked="true">Autorotate<span class="sw"></span></button>
+  <button class="row" role="switch" id="oMotion" aria-checked="true">Motion<span class="sw"></span></button>
+  <div class="blk"><span>Room scan 12.4</span><div class="seg" id="sScan" role="group" aria-label="Room scan"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">Overlay</button><button data-v="2" aria-pressed="false">Scan only</button></div></div>
+  <div class="blk" style="border-top:1px solid var(--line);padding-bottom:0"><span><label for="cut">Cut from the floor up</label><output id="cutv" for="cut">Off</output></span><input type="range" id="cut" min="0" max="4.6" step="0.01" value="0"></div>
+</section>
+
+<div id="dock">
+  <nav id="views" class="card strip" aria-label="Preset views"></nav>
+  <nav id="rooms" class="card strip" aria-label="Glide to a room"></nav>
+  <div id="main" class="card">
+    <div class="seg" id="sScope" role="group" aria-label="Scope"><button data-v="0" aria-pressed="true">Bedroom</button><button data-v="1" aria-pressed="false">Floor</button></div>
+    <div class="seg" id="sLight" role="group" aria-label="Light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div>
+    <button id="bWalk" class="ghost" aria-pressed="false">Walk through</button>
+    <button id="bOpt" class="ghost" aria-expanded="false" aria-controls="opts">Options</button>
+  </div>
+</div>
+
+<style>
+#notes{position:absolute;z-index:7;right:0;top:0;bottom:0;width:400px;background:var(--panel);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) 20px;box-shadow:-2px 0 18px #0002}
+#notes h2{font-size:28px;line-height:1.08;margin:0 56px 10px 0;font-weight:700}#notes h3{font-size:18px;margin:26px 0 8px;font-weight:700}#notes p{margin:0 0 10px}
+#bX{position:sticky;top:0;float:right;z-index:2}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin:16px 0 0}
+.kpi div{background:var(--panel);padding:12px 10px 12px 0}.kpi div:nth-child(even){padding-left:14px}.kpi b{display:block;font-size:27px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}.kpi span{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{text-align:left;font-weight:600;color:var(--soft);padding:6px 8px 6px 0}td{vertical-align:top;border-top:1px solid var(--line);padding:9px 8px 9px 0}td:first-child{font-weight:700;color:var(--hot);width:24px}td b{display:block}
+.small{font-size:14px;color:var(--soft)}
+.gh{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}.gh h3{margin:0!important}
+#gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#gal button{padding:0;text-align:left;font-size:14px;line-height:1.3}#gal button:first-child{grid-column:1/-1}
+#gal img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-radius:8px;background:var(--fill);margin-bottom:4px}
+#box{position:absolute;inset:0;z-index:20;background:#120c08;color:#f8ecdc;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(12px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));--fill:#33251a;--on:#ffdfb0;--onink:#2a1c13}
+#box .top,#box .bot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px}#box .bot{justify-content:center}
+#rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:12px 0}#rail::-webkit-scrollbar{display:none}
+#rail figure{flex:0 0 100%;scroll-snap-align:center;margin:0;display:flex;align-items:center;justify-content:center;padding:0 8px;height:100%}#rail img{width:auto;height:auto;max-width:100%;max-height:100%;border-radius:6px;object-fit:contain}
+@media(min-width:900px){body.open #stage,body.open #dock{right:400px}body.open #bNote{display:none}body.open #toast{left:calc(50% - 200px)}}
+@media(max-width:899px){
+ #notes{left:0;width:auto;top:34%;border-radius:18px 18px 0 0;padding-top:14px}
+ #opts{display:none;top:auto;left:16px;right:16px;width:auto;bottom:calc(130px + env(safe-area-inset-bottom));max-height:54%}body.opt #opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}#opts .blk{grid-column:1/-1;padding:6px 0 7px}#opts .row{border-top:1px solid var(--line)}
+ #bOpt{display:block}
+ .strip{margin:0 -4px}
+}
+@media(max-width:480px){#head{padding:9px 13px}#head h1{font-size:17px}#head p{display:none}#main{gap:6px;padding:5px}#main{gap:5px}#main .seg button{padding:0 6px;font-size:13px}#main .ghost{padding:0 8px;font-size:13px}.tag{font-size:13px;padding:2px 10px}}
+@media(max-height:520px){#head p{display:none}#dock{display:flex;justify-content:center;align-items:end}.strip{margin:0;flex:0 1 auto;align-self:center}#main{flex:none}#opts{bottom:86px!important;top:auto}#opts{max-height:calc(100% - 140px)}}
+</style>
+<aside id="notes" hidden aria-label="Project notes">
+  <button id="bX" class="ghost">Close</button>
+  <h2>A vaulted bedroom with four layers of light</h2>
+  <p>The front bedroom has a groin vault that rises from a perimeter soffit to a round flat. A dormer cuts through the front of the vault, and an LED cove washes the plaster from the soffit ledge.</p>
+  <p>The bed sits on the west wall, between two sconces and two nightstands. Doors on the south and west sides lead to the hall, the bath and the closet.</p>
+  <div class="kpi"><div><b>16'-1¾"</b><span>Round flat</span></div><div><b>12'-9⅝"</b><span>Dormer sill</span></div><div><b>10'-3"</b><span>Top of soffit and cove</span></div><div><b>36"</b><span>Entrance, bath and closet doors</span></div></div>
+  <h3>Lighting schedule</h3>
+  <table><thead><tr><th></th><th>Fixture</th><th>Qty</th><th>Location</th></tr></thead><tbody>
+  <tr><td>A</td><td><b>LED cove</b>Continuous tape, about 51 ft</td><td>1 run</td><td>On the soffit ledge, facing up at the vault</td></tr>
+  <tr><td>B</td><td><b>Square recessed can</b>4" × 4", matte white lens just under the trim</td><td>8</td><td>Soffit underside, two per side</td></tr>
+  <tr><td>C</td><td><b>Drum pendant</b>32" linen shade, opal diffuser</td><td>1</td><td>Center of the vault, hung from the flat</td></tr>
+  <tr><td>D</td><td><b>Linen sconce</b>Brass arm</td><td>2</td><td>West bed wall, one over each nightstand</td></tr></tbody></table>
+  <p class="small" style="margin-top:8px">All fixtures are 2700K.</p>
+  <div class="gh"><h3>Renders</h3><div class="seg gl" role="group" aria-label="Render light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div></div>
+  <div id="gal"></div>
+  <h3>Walk through</h3>
+  <p class="small">Press Walk through to stand in the bedroom at adult eye level. Put your left thumb anywhere on the left side to walk, and your right thumb on the right side to look around. A tap on the floor, or a room name at the top, glides you there. On a computer, drag the same two sides, or use W A S D and the arrow keys.</p>
+  <h3>Changes made for this presentation</h3>
+  <p class="small">These are not in the v17 Blender file: king bed at full size, matte white lenses in the eight cans, closet doors shut in bedrooms 2, 3 and 4, wood thresholds at 11 openings and marble at the three bath doors, 24" bath floor tile, tiled shower curbs about 4½" high with quartz caps, linear shower drains, and a leftover baseboard removed from the bath doorway. A plain ceiling closes the stairwell so the third floor stays hidden.</p>
+  <h3>About the light</h3>
+  <p class="small">North is the front of the house, with the four-panel doors. Day shows a morning sun 30° north of due east and 38° above the horizon. It is a presentation setting, not a date and time, and neighboring buildings are not included. Night has no sun, and brightness is set by eye rather than from fixture data.</p>
+</aside>
+<div id="box" hidden role="dialog" aria-label="Renders"><div class="top"><b id="cap"></b><button class="ghost" id="bxX">Close</button></div><div id="rail"></div><div class="bot"><button class="ghost" id="bxP">Previous</button><div class="seg gl" role="group" aria-label="Render light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div><button class="ghost" id="bxN">Next</button></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+// if the 3D library never arrives, say so instead of loading forever
+addEventListener('error',e=>{if(!window.__ready&&(e.target?.tagName==='SCRIPT'||e.message))document.getElementById('msg').textContent='The 3D viewer could not start here. Try reloading, or open the link in Safari or Chrome.'},true);
+</script>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>
