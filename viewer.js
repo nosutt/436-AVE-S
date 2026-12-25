@@ -10,7 +10,7 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 
 const $=i=>document.getElementById(i), B=(x,y,z)=>new THREE.Vector3(x,z,-y);   // Blender (x east, y north, z up) to three.js
 const small=Math.min(innerWidth,innerHeight)<700||matchMedia('(pointer:coarse)').matches;
-const st={scope:0,night:0,clay:0,labels:true,crease:false,spin:true,motion:true,scan:0,cut:0,view:'overview',notes:false,walk:false};
+const st={scope:0,night:0,clay:0,labels:true,crease:false,spin:true,motion:true,scan:0,cut:0,view:'overview',notes:false,walk:false,eve:false,cool:0,fur:true,rim:0};
 
 /* ---------- ticker: every animation on the page runs from this one requestAnimationFrame loop ---------- */
 const tweens=new Map(); let dirty=4;
@@ -36,36 +36,40 @@ sun.castShadow=true; sun.shadow.mapSize.set(small?3072:4096,small?2048:3072); Ob
 S.add(sun,sun.target);
 
 /* ---------- materials ---------- */
-const U={mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1}};
+const U={mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1},fur:{value:1},ev:{value:0},cans:{value:new THREE.Vector3()},lamps:{value:new THREE.Vector3()},cove:{value:new THREE.Vector3()}};
 const lin=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
 const M={ // base colours and roughness as set in the Blender file
- 'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.85,.85,.84,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
+ 'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.77,.77,.76,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
  'Fixture - Reflector (black)':[.11,.085,.06,.7],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
- 'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.87,.865,.85,.95],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
- 'Porcelain / Acrylic - Gloss White':[.92,.92,.905,.3],'Saddle - Marble':[.8,.79,.76,.2],'Tile - Bath Floor Quartzite 12x12':[1,1,1,.35,0,'stone'],'Tile - Shower Wall Glazed 3x12 Stack':[1,1,1,.18,0,'shower'],
+ 'Glass - Opal White (globes, lit 2700K)':[.86,.84,.80,.6],'Device - Rubber Bumper':[.72,.71,.68,.7],'Device - Socket Slots':[.05,.05,.05,.7],'Device - Thermostat Glass':[.03,.03,.035,.15],'Furniture - Matte Black Metal':[.018,.018,.018,.55],'Fixture - Can Bevel White':[.86,.86,.85,.6],'Fixture - Can Rim':[.40,.395,.38,.35],'Furniture - Brass':[.75,.55,.28,.3,1],'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.87,.865,.85,.95],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
+ 'Porcelain / Acrylic - Gloss White':[.92,.92,.905,.3],'Saddle - Marble':[.8,.79,.76,.2],'Tile - Bath Floor Quartzite 12x12':[1,1,1,.35,0,'stone'],'Tile - Zellige (showers)':[1,1,1,.16,0,'zellige'],
  'Window Frame - White (Marvin-style)':[.88,.88,.86,.35],'Wood - Floors and Thresholds':[1,1,1,.42,0,'wood'],'Wood - Thresholds':[.85,.8,.76,.4,0,'wood'],'Marble - Bath Thresholds':[1.05,1.05,1.05,.3,0,'stone'],
  'Bed - upholstery':[1,1,1,.9,0,'linen'],'Bed - houndstooth throw':[1,1,1,.95,0,'throw'],'Bed - sheet':[.74,.71,.67,.9],'Bed - white linen':[.82,.81,.78,.9],'Bed - quilted muslin':[.56,.5,.42,.9],'Bed - grey':[.2,.18,.17,.9],'Wood - Nightstands (walnut, satin)':[.2,.12,.07,.45],'Wood - Stair Treads and Rails':[1,1,1,.42,0,'wood']};
 const GLOW={ // [day colour, night colour]: only these surfaces glow
- 'Fixture - Can lens (emission 2700K)':[[.6,.6,.58],[8,6.2,4]],'Fixture - Recessed Lens (lit)':[[.6,.6,.58],[7,5.3,3.3]],'LED Tape - 2700K (emissive)':[[.6,.58,.5],[9,6.4,3.6]],
+ 'Fixture - Can Face 3000K (lit)':[[.34,.345,.35],[8,6.7,4.9]],'LED Strip - Opal 3000K (lit)':[[.62,.62,.6],[7,5.9,4.4]],'LED Tape - 2700K (emissive)':[[.62,.62,.6],[8,6.7,4.9]],
  'Lamp - Chandelier globe (emission 2700K)':[[.6,.58,.55],[8,6,3.6]],'Acrylic - Opal Diffuser (glowing)':[[.62,.61,.58],[2.9,2.3,1.55]],'Fixture - Linen Shade (lit)':[[.52,.47,.39],[2.2,1.7,1.08]],'Fabric - Drum Shade (ivory linen)':[[.52,.49,.43],[1.25,.8,.48]]};
-const glow=[]; let TEX={},needShadow=true;
+const glow=[],RIMS=[],FURN=[]; let TEX={},needShadow=true;
 const CLAY='vec3(.62,.6,.57)';
 function surface(name,kind,set,seal){
  const m=M[name]||[.8,.8,.8,.6], metal=!!m[4], wall=name.startsWith('Drywall - Walls'), shell=/Groin Vault|Soffit/.test(name)||(set==='room'&&name==='Drywall - Ceilings');
  const edge=set==='room'&&/^Window/.test(name), skin=edge||(set==='room'&&/^(Drywall|Paint - Trim|Device)/.test(name)); const x=new THREE.MeshStandardMaterial({dithering:true,color:lin(m[0],m[1],m[2]),roughness:m[3],metalness:metal?1:0,map:m[5]?TEX[m[5]]:null,clippingPlanes:CL,side:wall||shell?THREE.DoubleSide:THREE.FrontSide,shadowSide:THREE.BackSide});
+ if(name==='Furniture - Brass')x.side=THREE.DoubleSide;
+ if(m[5]==='zellige'){x.normalMap=TEX.zelligeN;x.normalScale.set(.8,.8)}
  if(m[3]<.5){x.envMap=ENV; x.envMapIntensity=metal?1:/Porcelain/.test(name)?.22:/Wood - (Floor|Thres|Stair)/.test(name)?.1:.45}
  if(kind==='lm') x.lightMap=TEX[set+'_day'];
  x.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{uMix:U.mix,uClay:U.clay,uBack:shell?U.shell:U.backs,uOpen:U.open,uLN:{value:kind==='lm'?TEX[set+'_night']:null},uSM:{value:kind==='lm'?TEX[set+'_sun']:null}});
-  const v=kind==='vx';
+  Object.assign(s.uniforms,{uMix:U.mix,uClay:U.clay,uBack:shell?U.shell:U.backs,uOpen:U.open,uFur:U.fur,uTC:U.cans,uTL:U.lamps,uTV:U.cove,uFM:{value:kind==='lm'&&set==='room'?TEX.room_fur:null},uLN:{value:kind==='lm'?TEX[set+'_night']:null},uSM:{value:kind==='lm'?TEX[set+'_sun']:null}});
+  const v=kind==='vx', fm=kind==='lm'&&set==='room';
   s.vertexShader=(v?'attribute vec3 _ld;attribute vec3 _ln;varying vec3 vLD;varying vec3 vLN;\n':'attribute vec3 _sh;varying float vSH;\n')+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+(v?'vLD=_ld;vLN=_ln;':'vSH=_sh.x;')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(skin?'vWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);':''));
   if(seal)s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.012,1.);gl_Position.z=q.z/q.w*gl_Position.w;}'); // 12 mm behind the surface: shows only through a gap
   if(skin)s.vertexShader='varying vec3 vWP,vWN;\n'+s.vertexShader;
-  s.fragmentShader='uniform float uMix,uClay,uBack,uOpen;\n'+(skin?'varying vec3 vWP,vWN;\n':'')+(v?'varying vec3 vLD;varying vec3 vLN;\n':'uniform sampler2D uLN,uSM;varying float vSH;\n')+'vec3 dec(vec3 t){t=pow(min(t,vec3(.992)),vec3(2.2));return t/(1.-t);}\n'+s.fragmentShader
+  s.fragmentShader='uniform float uMix,uClay,uBack,uOpen;\n'+(skin?'varying vec3 vWP,vWN;\n':'')+(v?'varying vec3 vLD;varying vec3 vLN;\n':'uniform sampler2D uLN,uSM;varying float vSH;\n')+'vec3 dec(vec3 t){t=pow(min(t,vec3(.992)),vec3(2.2));return t/(1.-t);}\nuniform vec3 uTC,uTL,uTV;vec3 nt(vec3 d){return uTC*d.r+uTL*d.g+uTV*d.b;}\n'+(fm?'uniform sampler2D uFM;uniform float uFur;\n':'')+s.fragmentShader
+   
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(/Can Bevel/.test(name)?'reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);':/Glass - Opal/.test(name)?'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directSpecular*=.3;reflectedLight.indirectDiffuse*=mix(vec3(.55+.45*nv),vec3(1.,.77,.52)*(.62+.72*nv*nv),uMix*step(.02,uTL.r));':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(seal?'if(dot(normalize(vNormal),normalize(vViewPosition))<.02)discard;':'')+(wall||shell?'if(!gl_FrontFacing&&uBack<.5)discard;':'')+(/Trim|Device/.test(name)&&set==='room'?'if(uOpen>.5&&((vWP.x>2.77&&cameraPosition.x>2.95)||(vWP.x<-2.33&&cameraPosition.x<-2.5)||(vWP.z<-2.65&&cameraPosition.z<-2.8)||(vWP.z>2.33&&cameraPosition.z>2.5)))discard;':'')+(skin&&!edge?'if(uOpen>.5&&((vWN.x>.9&&vWP.x>2.75)||(vWN.x<-.9&&vWP.x<-2.3)||(vWN.z<-.9&&vWP.z<-2.6)||(vWN.z>.9&&vWP.z>2.3)))discard;':''))
-   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,vLN.g))<.05)discard;':'if(max(texture2D(lightMap,vLightMapUv).g,texture2D(uLN,vLightMapUv).g)<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
+   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=1.-uClay; roughnessFactor=mix(roughnessFactor,.85,uClay);')
-   .replace('#include <lights_fragment_maps>',(v?'vec3 L=mix(dec(vLD),dec(vLN),uMix);':'vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb),dec(texture2D(uLN,vLightMapUv).rgb),uMix);')+(set==='floor'?'L+=mix(vec3(.12,.122,.122),vec3(.10,.076,.047),uMix);':'')+`
+   .replace('#include <lights_fragment_maps>',(v?'vec3 L=mix(dec(vLD),nt(dec(vLN)),uMix);':(fm?'vec2 fu=vec2(vLightMapUv.x,clamp(vLightMapUv.y,.001,.999)*.5);vec3 fa=mix(vec3(1.),texture2D(uFM,fu).rgb*1.25,uFur);float fb=mix(1.,texture2D(uFM,fu+vec2(0.,.5)).r*1.25,uFur);vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb)*fa.r,nt(dec(texture2D(uLN,vLightMapUv).rgb)*vec3(fa.g,fa.b,fb)),uMix);':'vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb),nt(dec(texture2D(uLN,vLightMapUv).rgb)),uMix);'))+(set==='floor'?'L+=mix(vec3(.12,.122,.122),vec3(.10,.076,.047),uMix);':'')+`
      irradiance+=L*PI${v?'':'*vSH'};
      #if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
        radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*min(L,vec3(2.5))*(1.-uClay);
@@ -73,17 +77,17 @@ function surface(name,kind,set,seal){
    .replace('#include <aomap_fragment>',seal?'reflectedLight.directDiffuse*=0.;reflectedLight.directSpecular*=0.;':kind==='lm'?'{float sm=smoothstep(.3,.7,texture2D(uSM,vLightMapUv).g);reflectedLight.directDiffuse*=sm;reflectedLight.directSpecular*=sm;}':'#include <aomap_fragment>')
    .replace('#include <opaque_fragment>',(wall||shell?`if(!gl_FrontFacing){vec3 b=mix(vec3(.5,.47,.43),vec3(.085,.075,.08),uMix);outgoingLight=b*(.45+.55*abs(dot(normalize(vNormal),normalize(vViewPosition))));}`:'')+'\n#include <opaque_fragment>');
  };
- x.userData.n=name; x.customProgramCacheKey=()=>kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
+ x.userData.n=name; x.customProgramCacheKey=()=>(/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
 }
-const glass=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,clipping:true,clippingPlanes:CL,uniforms:{uMix:U.mix},
+const glass=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,clipping:true,clippingPlanes:CL,uniforms:{uMix:U.mix,uEv:U.ev},
  vertexShader:`attribute vec3 _out;varying vec3 vO,vW;\n#include <clipping_planes_pars_vertex>\nvoid main(){vO=vec3(_out.x,_out.z,-_out.y);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}`,
- fragmentShader:`uniform float uMix;varying vec3 vO,vW;\n#include <common>\n#include <clipping_planes_pars_fragment>\nvoid main(){\n#include <clipping_planes_fragment>
+ fragmentShader:`uniform float uMix,uEv;varying vec3 vO,vW;\n#include <common>\n#include <clipping_planes_pars_fragment>\nvoid main(){\n#include <clipping_planes_fragment>
   vec3 v=normalize(vW-cameraPosition);float h=clamp(v.y*1.4+.25,0.,1.);
   vec3 sky=mix(mix(vec3(1.5,1.62,1.7),vec3(.75,1.1,1.65),h),mix(vec3(.008,.016,.046),vec3(.003,.007,.024),h),uMix);
   if(length(vO)<.4){gl_FragColor=vec4(mix(vec3(.75,.85,.84),vec3(.3,.25,.18),uMix),.13);}
   else if(dot(v,normalize(vO))>0.)gl_FragColor=vec4(sky,1.);
   else gl_FragColor=vec4(mix(vec3(.75,.88,1.),vec3(.05,.09,.2),uMix),.2);
-  \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
+  gl_FragColor.rgb*=1.-.6*uEv;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
 const capMat=new THREE.MeshBasicMaterial({color:0x1d1510,side:THREE.DoubleSide,clippingPlanes:CL,toneMapped:false});
 
 /* ---------- loading ---------- */
@@ -111,27 +115,28 @@ function rim(g){ const p=g.attributes.position,ix=g.index.array,id=new Map(),K=n
 function below(g){ const p=g.attributes.position,n=g.attributes.normal,ix=g.index.array,a=[]; for(let i=0;i<ix.length;i+=3){const k=ix[i];const y=p.getY(k)*g.userData.s+g.userData.o;if((n.getY(k)>.5&&y>2.42)||(n.getY(k)>-.5&&y>2.78&&y<2.93))continue;a.push(ix[i],ix[i+1],ix[i+2])} g.setIndex(a) }
 function dress(root,set){ root.updateMatrixWorld(true); const seals=[];
  root.traverse(o=>{ if(!o.isMesh)return; const n=o.material.name, g=o.geometry; o.castShadow=o.receiveShadow=true;
-  if(!/Can lens/.test(n)&&((g.attributes._ld&&!/Brass|Nightstand|Porcelain|Threshold|Bed - /.test(n))||/lens|Lens/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
+  if(!/Can lens|Can Bevel|Glass - Opal/.test(n)&&((g.attributes._ld&&!/Brass|Nightstand|Porcelain|Threshold|Bed - |Furniture/.test(n))||/LED Strip/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
   if(n==='Glass - Clear (thin)'){o.material=glass;o.castShadow=o.receiveShadow=false;o.renderOrder=5}
   else if(n==='CAP'){o.material=capMat;o.castShadow=o.receiveShadow=false}
-  else if(GLOW[n]){const m=new THREE.MeshBasicMaterial({clippingPlanes:CL,side:/Shade|Opal|Can lens/.test(n)?THREE.DoubleSide:THREE.FrontSide});glow.push([m,...GLOW[n].map(c=>lin(...c))]);o.material=m;o.receiveShadow=false}
+  else if(GLOW[n]){const cove=set==='room'&&n.startsWith('LED Strip');const m=new THREE.MeshBasicMaterial({clippingPlanes:CL,side:/Shade|Opal Diffuser/.test(n)?THREE.DoubleSide:THREE.FrontSide});glow.push([m,...GLOW[n].map(c=>lin(...c)),n.startsWith('Fixture - Can Face')?1:cove?2:0]);o.material=m;o.receiveShadow=false}
   else{ const vx=!!g.attributes._ld; o.material=surface(n,vx?'vx':'lm',set); if(!vx)seals.push([o,n]) }
+  if(n==='Fixture - Can Rim')RIMS.push(o); if(/^(Bed - |Wood - Nightstands|Furniture|Glass - Opal)/.test(n)||(set==='room'&&n.startsWith('Fixture - Linen Shade')))FURN.push(o);
   o.matrixAutoUpdate=false; o.updateMatrix(); });
  for(const[o,n]of seals){const l=new THREE.LineSegments(rim(o.geometry),surface(n,'lm',set,true));l.matrixAutoUpdate=false;l.matrix.copy(o.matrix);l.receiveShadow=true;l.userData.seal=1;o.parent.add(l)}
- G[set].add(root); lightTo(U.mix.value); needShadow=true; dirty=6;
+ G[set].add(root); parts(); lightTo(U.mix.value); needShadow=true; dirty=6;
 }
 function progress(list){const g={},tot=list.reduce((s,n)=>s+SIZE[n],0);return(n,b)=>{g[n]=b;const s=Object.values(g).reduce((a,b)=>a+b,0);$('bar').firstChild.style.width=(100*s/tot).toFixed(1)+'%';$('msg').textContent=s<tot?`Loading the bedroom: ${(s/1e6).toFixed(1)} of ${(tot/1e6).toFixed(1)} MB`:'Placing the light…'}}
 let toastT; const toast=(t,ms=0)=>{const e=$('toast');e.textContent=t;e.hidden=!t;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>e.hidden=true,ms)};
 async function loadRoom(){
- const L=['room.json','room_day.webp','room_night.webp','wood.jpg','stone.jpg','bed_linen.jpg','bed_throw.jpg','room_sun.jpg'],p=progress(L),[m,d,n,w,s,bl,bt,rs]=await Promise.all(L.map(x=>get(x,SIZE[x],p)));
- const tx={srgb:true,mip:true,repeat:true}; [TEX.room_day,TEX.room_night,TEX.wood,TEX.stone,TEX.linen,TEX.throw,TEX.room_sun]=await Promise.all([texture(d),texture(n),texture(w,tx),texture(s,tx),texture(bl,tx),texture(bt,tx),texture(rs)]); for(const t of[TEX.room_day,TEX.room_night,TEX.room_sun])t.channel=1; dress(await model(m),'room');
+ const L=['room.json','room_day.webp','room_night.webp','wood.jpg','stone.jpg','bed_linen.jpg','bed_throw.jpg','room_sun.jpg','room_fur.webp'],p=progress(L),[m,d,n,w,s,bl,bt,rs,rf]=await Promise.all(L.map(x=>get(x,SIZE[x],p)));
+ const tx={srgb:true,mip:true,repeat:true}; [TEX.room_day,TEX.room_night,TEX.wood,TEX.stone,TEX.linen,TEX.throw,TEX.room_sun,TEX.room_fur]=await Promise.all([texture(d),texture(n),texture(w,tx),texture(s,tx),texture(bl,tx),texture(bt,tx),texture(rs),texture(rf)]); for(const t of[TEX.room_day,TEX.room_night,TEX.room_sun])t.channel=1; dress(await model(m),'room');
  const cr=await (await fetch(new URL('creases.json',base))).json(), c=B(-.055,.2,3.6), a=[]; for(const s of cr)for(const k of[0,3]){const q=B(s[k],s[k+1],s[k+2]);q.addScaledVector(c.clone().sub(q).normalize(),.006);a.push(q.x,q.y,q.z)}
  const g=new LineSegmentsGeometry(); g.setPositions(a); crease=new LineSegments2(g,new LineMaterial({color:0xc2410c,linewidth:small?2.4:2.8,clippingPlanes:CL,toneMapped:false})); crease.visible=st.crease; G.room.add(crease);
 }
 let crease,floorP,scanP; const MIR=[],MSH={name:'M',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},vertexShader:'uniform mat4 textureMatrix;varying vec4 vU;void main(){vU=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vU;void main(){gl_FragColor=vec4(texture2DProj(tDiffuse,vU).rgb*vec3(.93,.94,.935),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'};
 const loadFloor=()=>floorP??=(async()=>{
- const L=['floor.json','floor_day.webp','floor_night.webp','shower.jpg','floor_sun.jpg'],[m,d,n,h,fs]=await Promise.all(L.map(x=>get(x,SIZE[x]))), max=small?2048:4096;
- TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});TEX.shower=await texture(h,{srgb:true,mip:true,repeat:true});
+ const L=['floor.json','floor_day.webp','floor_night.webp','zellige.jpg','zellige_n.jpg','floor_sun.jpg'],[m,d,n,h,hn,fs]=await Promise.all(L.map(x=>get(x,SIZE[x]))), max=small?2048:4096;
+ TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});TEX.zellige=await texture(h,{srgb:true,mip:true,repeat:true});TEX.zelligeN=await texture(hn,{mip:true,repeat:true});
  TEX.floor_day.channel=TEX.floor_night.channel=1; dress(await model(m),'floor');
  // shadow-only roof plates: no sun can slip in above the ceilings
  for(const[x0,x1,y0,y1]of[[-5.1,4.48,-17.35,-6.4],[-5.1,2.93,-6.4,-2.44],[-5.1,-2.44,-2.44,2.2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.3,y1-y0),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B((x0+x1)/2,(y0+y1)/2,3.075));m.castShadow=true;G.floor.add(m)}
@@ -155,15 +160,24 @@ const indoors=()=>{const p=C.position,x=p.x,y=-p.z;return p.y>0&&p.y<2.9&&((x>-2
 let padX=0,baseEV=1,adapt=1;
 // like an eye adjusting: rooms without windows brighten a little as you walk into them
 const DIM=[[-.77,.28,-6.35,-4.93,1.7],[-5,-2.45,-4.3,-2.45,3],[-2.4,-.7,-13.2,-2.45,1.6],[-5,-2.1,-8.2,-4.3,1.35],[-4.4,-2.9,-13.2,-10.9,1.9],[-3.1,-.9,-13.2,-10.9,1.45]];
-function adaptTo(dt){let g=1;if(st.walk)for(const[a,b,c,d,m]of DIM)if(W.x>a&&W.x<b&&W.y>c&&W.y<d){g=1+(m-1)*(1-.6*U.mix.value);break}if(st.walk&&W.y<-2.45)g*=1+.55*U.mix.value;
+function adaptTo(dt){let g=1;if(st.walk)for(const[a,b,c,d,m]of DIM)if(W.x>a&&W.x<b&&W.y>c&&W.y<d){g=1+(m-1)*(1-.6*U.mix.value);break}if(st.walk&&W.y<-2.45)g*=1+.75*U.mix.value;
  if(Math.abs(g-adapt)>.004){adapt+=(g-adapt)*(st.motion?1-Math.exp(-dt/650):1);R.toneMappingExposure=baseEV*adapt;dirty=Math.max(dirty,2)}}
-function lightTo(k){ U.mix.value=k; sun.intensity=SUN_E*(1-k); sky.lerpColors(bgD,bgN,k); wallTone.lerpColors(wtD,wtN,k); baseEV=2.35+(1.25-2.35)*k; R.toneMappingExposure=baseEV*adapt; for(const [m,a,b] of glow)m.color.lerpColors(a,b,k); dirty=4 }
-function setLight(n){ st.night=n; seg('sLight',n); document.documentElement.classList.toggle('night',!!n); const a=U.mix.value; tween('light',900,t=>lightTo(a+(n-a)*ease(t))); setGal(n) }
+// colors of the lamps as an eye used to lamp light sees them (brightness of every tint is the same)
+const TINT={warm:[1.118,.986,.80],cool:[.965,1.006,1.045],lamp:[1.15,.978,.745],cove27:[1.42,.935,.45]}, EV={e:0,c:0}, v3=(o,a,b,t,g=1)=>o.set(...a.map((x,i)=>(x+(b[i]-x)*t)*g)), EVE=1.75;
+const cCan=lin(1,1,1),cEve=lin(1,1,1),offC=lin(1,1,1);
+function lightTo(k){ U.mix.value=k; const e=EV.e; U.ev.value=e; sun.intensity=SUN_E*(1-k); sky.lerpColors(bgD,bgN,k); wallTone.lerpColors(wtD,wtN,k).multiplyScalar(1-.55*e); baseEV=(2.35+(1.1-2.35)*k)*(1+(EVE-1)*e*k); R.toneMappingExposure=baseEV*adapt;
+ v3(U.cans.value,TINT.warm,TINT.cool,EV.c,1-e); v3(U.lamps.value,TINT.lamp,TINT.lamp,0,(1-e)*(U.fur.value)); v3(U.cove.value,TINT.warm,TINT.cove27,e);
+ for(const[m,a,b,t]of glow){ if(t===1)cCan.setRGB(8+(6.6-8)*EV.c,6.7+(6.9-6.7)*EV.c,4.9+(7.3-4.9)*EV.c);else cCan.copy(b); if(t===2)offC.setRGB(5,3.1,1.3);else offC.copy(a).multiplyScalar(.2).multiply(cEve.setRGB(1.3,.82,.4)); m.color.lerpColors(a,cCan.lerp(offC,e),k) } dirty=4 }
+const segLight=()=>seg('sLight',st.eve?-1:st.night);
+function fadeLight(ms=900){ const a=U.mix.value,e0=EV.e,c0=EV.c,n=st.eve?1:st.night,e1=st.eve?1:0,c1=st.cool; document.documentElement.classList.toggle('night',!!n); tween('light',ms,t=>{const q=ease(t);EV.e=e0+(e1-e0)*q;EV.c=c0+(c1-c0)*q;lightTo(a+(n-a)*q)}) }
+function setLight(n){ st.night=n; if(st.eve){st.eve=false;$('oEve').setAttribute('aria-checked',false)} segLight(); fadeLight(); setGal(n) }
+function setEve(on){ on=on&&!st.scope&&!st.walk; if(on===st.eve)return; st.eve=on; $('oEve').setAttribute('aria-checked',on); segLight(); fadeLight() } // only the strips on top of the soffit, bedroom view only
+function parts(){ const f=st.fur||st.scope===1; let ch=false; for(const o of FURN)if(o.visible!==f){o.visible=f;ch=true} for(const o of RIMS)o.visible=!!st.rim; U.fur.value=f?1:0; if(ch){needShadow=true;lightTo(U.mix.value)} dirty=6 }
 
 /* ---------- cameras ---------- */
 const V={ // positions in file coordinates: [name, scope (null keeps current), camera, target, field of view, sway in degrees (0 = full turn)]
  overview:['Overview',0,[7.4,8.3,1.55],[.1,.25,2.45],40,0], front:['From the front',0,[.05,11.6,2.3],[.05,.2,2.35],34,24], vault:['Up at the vault',null,[.3,-1.25,.75],[-.055,.55,4.2],80,26],
- dormer:['Into the dormer',null,[.55,-1.5,1.35],[-.06,2.7,4.05],50,9], bed:['Bed wall',null,[2.45,-.55,1.5],[-2.3,.35,1.5],66,9], doors:['Doors',null,[1.5,2.1,1.55],[-1.35,-2.3,1.25],62,8], plan:['Whole floor from above',1,null,[-.3,-7.35,0],34,0]};
+ dormer:['Into the dormer',null,[-1.35,-.75,2.15],[.02,2.75,4.2],46,7], bed:['Bed wall',null,[-.75,2.05,1.6],[.75,-2.3,1.35],62,9], doors:['Doors',null,[1.5,2.1,1.55],[-1.35,-2.3,1.25],62,8], plan:['Whole floor from above',1,null,[-.3,-7.35,0],34,0]};
 $('views').innerHTML=Object.entries(V).map(([k,v])=>`<button data-k="${k}" aria-pressed="false">${v[0]}</button>`).join('');
 let padY=0,sway=0,swayT=0,hold=0;
 function pose(k){ const v=V[k],W=stage.clientWidth,H=stage.clientHeight,as=(W-padX)/(H-padY)||1; let p,t=B(...v[3]),f=v[4];
@@ -184,15 +198,16 @@ O.addEventListener('start',()=>{hold=Infinity;tweens.delete('cam');dirty=4}); O.
 /* ---------- controls ---------- */
 const seg=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',+b.dataset.v===v)};
 const onseg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(+b.dataset.v)});
-function show(){ const only=st.scan===2; G.room.visible=!only; G.floor.visible=!only&&st.scope===1; G.scan.visible=st.scan>0||tweens.has('scan'); U.backs.value=st.scope; U.open.value=st.scope?0:1; U.shell.value=st.cut>2.35&&!st.scope?1:0; dirty=4 }
+function show(){ parts(); document.body.classList.toggle('floor',st.scope===1); const only=st.scan===2; G.room.visible=!only; G.floor.visible=!only&&st.scope===1; G.scan.visible=st.scan>0||tweens.has('scan'); U.backs.value=st.scope; U.open.value=st.scope?0:1; U.shell.value=st.cut>2.35&&!st.scope?1:0; dirty=4 }
 async function setScope(n,quiet){
- if(!n&&st.walk)setWalk(false); st.scope=n; seg('sScope',n);
+ if(!n&&st.walk)setWalk(false); st.scope=n; seg('sScope',n); if(n)setEve(false);
  if(n&&!done.floor){toast('Loading the rest of the floor…');try{await loadFloor();toast('')}catch{toast('The rest of the floor did not load. Try again.',4000);st.scope=0;seg('sScope',0);return}}
  show(); if(!quiet)go(st.scope?'plan':'overview');
 }
 async function setScan(n){ const from=scanMat?.opacity??0; st.scan=n; seg('sScan',n); if(n)try{await loadScan()}catch{st.scan=0;seg('sScan',0);return} if(st.scan!==n)return; if(!scanMat)return; const to=[0,.45,1][n]; show(); tween('scan',500,t=>{scanMat.opacity=from+(to-from)*t},()=>{show()}); G.scan.visible=true }
 const sw=(id,k,f)=>$(id).addEventListener('click',()=>{st[k]=!st[k];$(id).setAttribute('aria-checked',st[k]);f?.();dirty=4});
-sw('oLabels','labels',()=>$('tags').hidden=!st.labels); sw('oCrease','crease',()=>crease&&(crease.visible=st.crease)); sw('oSpin','spin',()=>hold=0);
+sw('oLabels','labels',()=>$('tags').hidden=!st.labels); onseg('sTrim',n=>{st.rim=n;seg('sTrim',n);parts()}); onseg('sTemp',n=>{st.cool=n;seg('sTemp',n);fadeLight(600)}); sw('oFur','fur',parts); $('oEve').addEventListener('click',()=>setEve(!st.eve));
+sw('oCrease','crease',()=>crease&&(crease.visible=st.crease)); sw('oSpin','spin',()=>hold=0);
 sw('oMotion','motion',()=>{if(!st.motion)for(const[k,t]of[...tweens]){t.fn(1);tweens.delete(k);t.done?.()} O.enableDamping=st.motion});
 onseg('sScope',n=>n!==st.scope&&setScope(n)); onseg('sLight',setLight); onseg('sScan',setScan); onseg('sTex',n=>{st.clay=n;seg('sTex',n);const a=U.clay.value;tween('clay',500,t=>{U.clay.value=a+(n-a)*t})});
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)});
@@ -215,7 +230,7 @@ $('bNote').onclick=()=>notes(true); $('bX').onclick=()=>notes(false);
 
 /* renders gallery */
 const RN=[['Toward_front_doors_and_dormer','Front doors and dormer'],['Corner_up_at_vault','Corner, up at the vault'],['Looking_up_at_the_flat','Up at the round flat'],['Up_into_the_dormer_shaft','Up into the dormer'],['Toward_casement_windows','East casement windows'],['Bed_wall','Bed wall'],['Bath_and_entrance_doors','Bath and entrance doors']];
-const GALLERY=true; if(!GALLERY){$('gal').hidden=true;$('gal').previousElementSibling.hidden=true}
+const GALLERY=false; if(!GALLERY){$('gal').hidden=true;$('gal').previousElementSibling.hidden=true}
 const url=(i,n)=>`renders/${n?'night':'day'}_${RN[i][0]}.jpg`; let gn=0,gi=0;
 $('gal').innerHTML=RN.map((r,i)=>`<button data-i="${i}"><img loading="lazy" alt="${r[1]}, render" width="1280" height="800">${r[1]}</button>`).join('');
 $('rail').innerHTML=RN.map(r=>`<figure><img loading="lazy" alt="${r[1]}, render" width="1280" height="800"></figure>`).join('');
@@ -229,7 +244,7 @@ const shut=()=>$('box').hidden=true; $('bxX').onclick=shut; $('bxP').onclick=()=
 addEventListener('keydown',e=>{if($('box').hidden){if(e.key==='Escape'&&st.notes)notes(false);return} if(e.key==='Escape')shut();else if(e.key==='ArrowRight')slide(gi+1);else if(e.key==='ArrowLeft')slide(gi-1)});
 
 /* ---------- labels ---------- */
-const TG=[['Round flat',`16'-1¾"`,[.45,-.2,4.93]],['Dormer sill',`12'-9⅝"`,[-.06,2.68,3.92]],['Soffit',`10'-3"`,[1.85,.9,3.14]],['Doors','36"',[-.31,-2.4,1.7]],['Cans','8 × 4" square',[-1.07,-2.11,2.81]]]
+const TG=[['Round flat',`16'-1¾"`,[.45,-.2,4.93]],['Dormer sill',`12'-9⅝"`,[-.06,1.93,3.92]],['Soffit',`10'-3"`,[1.85,.9,3.14]],['Doors','36"',[-1.575,-2.4,1.9]],['Cans','8 × 3" round',[-2.137,-1.57,2.8]]]
  .map(([a,b,p])=>{const e=document.createElement('div');e.className='tag';e.append(a);const s=document.createElement('b');s.textContent=b;e.append(s);$('tags').append(e);const sv=$('tags').querySelector('svg'),l=document.createElementNS(sv.namespaceURI,'line'),c=document.createElementNS(sv.namespaceURI,'circle');c.setAttribute('r',3.5);sv.append(l,c);return{e,l,c,p:B(...p),w:0,h:0}});
 const q=new THREE.Vector3();
 function tags(){ if(!st.labels||st.walk)return; const W=stage.clientWidth,H=stage.clientHeight,L=[];
@@ -240,8 +255,8 @@ function tags(){ if(!st.labels||st.walk)return; const W=stage.clientWidth,H=stag
 
 
 /* ---------- walk mode: glide through the rooms ---------- */
-const EYE=1.65, ROOMS=[['Primary Suite',1.75,-1.35,-1.2,1.1],['Primary bath',.25,-3.55,2.4,-5.2],['Closet, suite',-3.7,-1.3,-4.2,1.5],['Walk-in closet',-3.35,-3.3,-4.9,-3.6],['Hall',-1.5,-5.6,-1.5,-12],['Bedroom 2',.5,-7.3,4.3,-9.2],['Shared bath',.4,-11.2,3.2,-11.6],['Bedroom 3',.7,-13.3,4.3,-16],['Bedroom 4',-1.9,-14.1,-4.6,-16.9],['Closet',-3.9,-12.3,-3.2,-11],['Ensuite bath',-4.0,-9.75,-2.4,-9.0]];
-const W={x:.4,y:-.9,yaw:0,pitch:0,path:null,vx:0,vy:0}; let nav,dist;
+const EYE=1.65, ROOMS=[['Primary Suite',-1.35,1.55,.9,-2.0],['Primary bath',.25,-3.55,2.4,-5.2],['Closet, suite',-3.7,-1.3,-4.2,1.5],['Walk-in closet',-3.35,-3.3,-4.9,-3.6],['Hall',-1.5,-5.6,-1.5,-12],['Bedroom 2',.5,-7.3,4.3,-9.2],['Shared bath',.4,-11.2,3.2,-11.6],['Bedroom 3',.7,-13.3,4.3,-16],['Bedroom 4',-1.9,-14.1,-4.6,-16.9],['Closet',-3.9,-12.3,-3.2,-11],['Ensuite bath',-4.0,-9.75,-2.4,-9.0]];
+const W={x:-1.35,y:1.55,yaw:0,pitch:0,path:null,vx:0,vy:0}; let nav,dist;
 const loadNav=async()=>{ if(nav)return; nav=(await (await fetch(new URL('nav.json',base))).json())[0]; const {w,h,rows}=nav,n=w*h; nav.f=new Uint8Array(n); rows.forEach((r,j)=>{for(let i=0;i<w;i++)nav.f[j*w+i]=+r[i]});
  dist=new Uint8Array(n); let q=[]; for(let k=0;k<n;k++)if(!nav.f[k])q.push(k); for(let d=1;d<12;d++){const m=[];for(const k of q)for(const s of[1,-1,w,-w]){const c=k+s;if(c>=0&&c<n&&nav.f[c]&&!dist[c]){dist[c]=d;m.push(c)}}q=m} for(let k=0;k<n;k++)if(nav.f[k]&&!dist[k])dist[k]=12 };
 const cell=(x,y)=>{const i=Math.floor((x-nav.x0)/nav.s),j=Math.floor((y-nav.y0)/nav.s);return i<0||j<0||i>=nav.w||j>=nav.h?-1:j*nav.w+i}, ctr=k=>[nav.x0+(k%nav.w+.5)*nav.s,nav.y0+(Math.floor(k/nav.w)+.5)*nav.s];
@@ -318,7 +333,7 @@ function frame(now){
   R.render(S,C);tags()}
 }
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('The 3D view stopped. Reload the page to restart it.')});
-window.__v={W,ROOMS,setWalk,glide,st,C,O,go,setScope,setLight,setScan,THREE,G,S,R,U,redraw:()=>{dirty=4},loadFloor};
+window.__v={setEve,parts,EV,lightTo,W,ROOMS,setWalk,glide,st,C,O,go,setScope,setLight,setScan,THREE,G,S,R,U,redraw:()=>{dirty=4},loadFloor};
 fit(); lightTo(0); setGal(0); mark(); requestAnimationFrame(frame);
 try{
  await loadRoom(); $('msg').textContent='Ready'; await go('overview',true); C.position.sub(O.target).multiplyScalar(1.35).applyAxisAngle(UP,-.5).add(O.target); fit(); window.__ready=true; show();
