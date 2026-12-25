@@ -51,7 +51,8 @@ button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:trans
 .blk{padding:9px 0 11px}.blk>span{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.blk output{font-weight:600;font-variant-numeric:tabular-nums}
 .blk .seg button{padding:0 4px;font-size:14px}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot);touch-action:pan-y}
-body.floor .bedonly{display:none}
+body.floor .bedonly{display:none}body:not(.walk) .wk{display:none}
+#temp{-webkit-appearance:none;appearance:none;background:linear-gradient(90deg,#ff9a3c,#ffd3a1 28%,#fff4e6 60%,#d6e4ff) center/100% 10px no-repeat;border-radius:5px}#temp::-webkit-slider-runnable-track{height:32px;background:none}#temp::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:4px;border-radius:50%;background:#fff;border:3px solid var(--hot)}#temp::-moz-range-track{background:none}#temp::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--hot)}
 @media(min-width:900px){#opts{max-height:calc(100% - 238px)}#opts .row{min-height:33px}#opts .blk{padding:4px 0 6px}#opts .blk>span{margin-bottom:3px}#opts .blk .seg button{min-height:34px}}
 #dock{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:10px;justify-items:center;pointer-events:none}
 #dock>*{pointer-events:auto;max-width:100%}
@@ -64,46 +65,46 @@ body.floor .bedonly{display:none}
 .strip button{flex:none;min-height:40px;padding:0 13px;border-radius:10px;font-size:15px;font-weight:500}
 .strip button[aria-pressed=true]{background:var(--fill);font-weight:700}
 #main{display:flex;gap:10px;padding:6px}
-#bOpt{display:none}
+#sheet{display:contents}
 #bWalk{background:var(--hot);color:var(--panel);white-space:nowrap}
 .stick{position:absolute;z-index:2;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none}
 .stick::before{content:"";position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff73;box-shadow:0 0 0 1px #0002,inset 0 0 22px #ffffff26}
 .stick i{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;background:#ffffff8c;border:1.5px solid #ffffffb3;box-shadow:0 2px 10px #0004}
 body.walk #stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body.walk #head,body.walk #opts,body.walk #bOpt,body.walk #sScope,body.walk #bNote{display:none}
+body.walk #head,body.walk #opts,body.walk #sScope,body.walk #bNote{display:none}
 body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-bottom:0;gap:8px}body.walk #main{order:-1}body.walk #toast{top:calc(max(12px,env(safe-area-inset-top)) + 122px)}
 .ghost{min-height:44px;padding:0 14px;font-weight:600;border-radius:10px;background:var(--fill)}
 #bNote{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:var(--panel);box-shadow:0 2px 18px #0002}
 #toast{position:absolute;z-index:6;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);padding:8px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 </style>
-<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v27</p></header>
+<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v28.1</p></header>
 <button id="bNote" class="ghost" hidden aria-expanded="false" aria-controls="notes">Notes</button>
 <button id="bReset" class="ghost" hidden>Reset model</button>
 <div id="toast" class="card" role="status" hidden></div>
 
-<section id="opts" class="card" aria-label="Display options">
-  <div class="blk"><div class="seg" id="sTex" role="group" aria-label="Surface"><button data-v="0" aria-pressed="true">Texture</button><button data-v="1" aria-pressed="false">Clay</button></div></div>
-  <div class="blk"><span>Can trim</span><div class="seg" id="sTrim" role="group" aria-label="Can trim"><button data-v="0" aria-pressed="true">Trimless</button><button data-v="1" aria-pressed="false">With rim</button></div></div>
-  <div class="blk"><span>Can light</span><div class="seg" id="sTemp" role="group" aria-label="Can light color"><button data-v="0" aria-pressed="true">Warm 3000K</button><button data-v="1" aria-pressed="false">Cool 4000K</button></div></div>
-  <button class="row bedonly" role="switch" id="oEve" aria-checked="false">Evening mode<span class="sw"></span></button>
-  <button class="row bedonly" role="switch" id="oFur" aria-checked="true">Furniture and lamps<span class="sw"></span></button>
-  <button class="row" role="switch" id="oLabels" aria-checked="true">Labels<span class="sw"></span></button>
-  <button class="row" role="switch" id="oCrease" aria-checked="false">Creases<span class="sw"></span></button>
-  <button class="row" role="switch" id="oSpin" aria-checked="true">Autorotate<span class="sw"></span></button>
-  <button class="row" role="switch" id="oMotion" aria-checked="true">Motion<span class="sw"></span></button>
-  <div class="blk" id="cutB" style="border-top:1px solid var(--line)"><span><label for="cut">Cut from the floor up</label><output id="cutv" for="cut">Off</output></span><input type="range" id="cut" min="0" max="4.6" step="0.01" value="0"></div>
-  <div class="blk"><span>Room scan 12.4</span><div class="seg" id="sScan" role="group" aria-label="Room scan"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">Overlay</button><button data-v="2" aria-pressed="false">Scan only</button></div></div>
-</section>
-
+<div id="sheet">
 <div id="dock">
   <div class="scr card" id="vS"><nav id="views" class="strip" aria-label="Preset views"></nav><button class="arr l" tabindex="-1" aria-label="Show earlier views" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr r" tabindex="-1" aria-label="Show more views" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="scr card" id="rS"><nav id="rooms" class="strip" aria-label="Glide to a room"></nav><button class="arr l" tabindex="-1" aria-label="Show earlier rooms" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr r" tabindex="-1" aria-label="Show more rooms" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="main" class="card">
     <div class="seg" id="sScope" role="group" aria-label="Scope"><button data-v="0" aria-pressed="true">Bedroom</button><button data-v="1" aria-pressed="false">Floor</button></div>
-    <div class="seg" id="sLight" role="group" aria-label="Light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div>
+    <div class="seg" id="sLight" role="group" aria-label="Light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button><button data-v="2" aria-pressed="false" class="wk">Evening</button></div>
     <button id="bWalk" class="ghost" aria-pressed="false">Walk through</button>
-    <button id="bOpt" class="ghost" aria-expanded="false" aria-controls="opts">Options</button>
   </div>
+</div>
+<section id="opts" class="card" aria-label="Display options">
+  <div class="blk nw"><div class="seg" id="sTex" role="group" aria-label="Surface"><button data-v="0" aria-pressed="true">Texture</button><button data-v="1" aria-pressed="false">Clay</button></div></div>
+  <div class="blk"><span>Can trim</span><div class="seg" id="sTrim" role="group" aria-label="Can trim"><button data-v="0" aria-pressed="true">Trimless</button><button data-v="1" aria-pressed="false">With rim</button></div></div>
+  <div class="blk"><span><label for="temp">Cans and LED strips</label><output id="tempv" for="temp">3000K</output></span><input type="range" id="temp" min="2000" max="6000" step="100" value="3000" aria-label="Light color in kelvins"></div>
+  <button class="row" role="switch" id="oEve" aria-checked="false">Evening mode<span class="sw"></span></button>
+  <button class="row bedonly nw" role="switch" id="oFur" aria-checked="true">Furniture and lamps<span class="sw"></span></button>
+  <button class="row nw" role="switch" id="oLabels" aria-checked="true">Labels<span class="sw"></span></button>
+  <button class="row nw" role="switch" id="oCrease" aria-checked="false">Creases<span class="sw"></span></button>
+  <button class="row nw" role="switch" id="oSpin" aria-checked="true">Autorotate<span class="sw"></span></button>
+  <button class="row" role="switch" id="oMotion" aria-checked="true">Motion<span class="sw"></span></button>
+  <div class="blk nw" id="cutB" style="border-top:1px solid var(--line)"><span><label for="cut">Cut from the floor up</label><output id="cutv" for="cut">Off</output></span><input type="range" id="cut" min="0" max="4.6" step="0.01" value="0"></div>
+  <div class="blk nw"><span>Room scan 12.4</span><div class="seg" id="sScan" role="group" aria-label="Room scan"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">Overlay</button><button data-v="2" aria-pressed="false">Scan only</button></div></div>
+</section>
 </div>
 
 <style>
@@ -123,15 +124,31 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
 #rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:12px 0}#rail::-webkit-scrollbar{display:none}
 #rail figure{flex:0 0 100%;scroll-snap-align:center;margin:0;display:flex;align-items:center;justify-content:center;padding:0 8px;height:100%}#rail img{width:auto;height:auto;max-width:100%;max-height:100%;border-radius:6px;object-fit:contain}
 @media(min-width:900px){body.open #stage,body.open #dock{right:400px}body.open #bNote{display:none}body.open #toast,body.open #bReset{left:calc(50% - 200px)}}
-@media(max-width:899px){
- #notes{left:0;width:auto;top:34%;border-radius:18px 18px 0 0;padding-top:14px}
- #opts{display:none;top:auto;left:16px;right:16px;width:auto;bottom:calc(130px + env(safe-area-inset-bottom));max-height:calc(100% - 200px)}#opts .blk .seg button{min-height:34px}body.opt #opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}#opts .blk{grid-column:1/-1;padding:6px 0 7px}#opts .row{border-top:1px solid var(--line)}
- #bOpt{display:block}
- .scr{margin:0 -4px}
- body.cutting #opts{grid-template-columns:minmax(0,1fr);padding:6px 16px 8px}body.cutting #opts>:not(#cutB){display:none}body.cutting #cutB{border-top:0!important;padding:4px 0 0}
+/* phones: the page scrolls, the model window never moves or changes size (above the controls, or beside them when the phone is sideways) */
+@media(max-width:899px),(max-height:520px){
+ :root{--m:56vh;--m:56svh}
+ html,body{height:auto;overflow:visible;background:var(--panel)}html{overscroll-behavior-y:none}
+ #load,#box,#notes{position:fixed}#notes{left:0;width:auto;top:34%;border-radius:18px 18px 0 0;padding-top:14px}
+ #stage{position:sticky;inset:auto;top:0;width:100%;height:var(--m);z-index:2;background:var(--sky);overflow:hidden}
+ #sheet{display:block;position:relative;z-index:1;background:var(--panel);padding-bottom:max(28px,env(safe-area-inset-bottom))}
+ #dock{display:contents}
+ #sheet #main{position:sticky;top:var(--m);z-index:3;justify-content:space-between;border-radius:0;box-shadow:0 1px 0 var(--line);padding:8px 12px;gap:8px}
+ #sheet .scr{border-radius:0;box-shadow:0 1px 0 var(--line);margin:0;padding:3px 8px}
+ #sheet #opts,body.walk #sheet #opts{display:block;position:static;width:auto;max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:4px 16px 0}
+ body.walk #sheet .nw{display:none}
+ #opts .blk:first-child{padding-top:12px}#opts .row{min-height:48px}
+ #head,#bReset,#toast{position:fixed}
+ #bReset{top:calc(var(--m) - 56px)}body.walk #toast,#toast{top:max(66px,calc(env(safe-area-inset-top) + 60px))}
+ #head{left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:7px 12px}#head h1{font-size:16px}#head p{font-size:12px;margin:0}
+ #main .seg button{padding:0 10px;font-size:14px}#main .ghost{padding:0 12px;font-size:14px}.tag{font-size:13px;padding:2px 10px}
 }
-@media(max-width:480px){#head{padding:9px 13px}#head h1{font-size:17px}#head p{display:none}#main{gap:6px;padding:5px}#main{gap:5px}#main .seg button{padding:0 6px;font-size:13px}#main .ghost{padding:0 8px;font-size:13px}.tag{font-size:13px;padding:2px 10px}}
-@media(max-height:520px){#head p{display:none}#dock{display:flex;justify-content:center;align-items:end}.scr{margin:0;flex:0 1 auto;align-self:center}#bReset{top:calc(max(16px,env(safe-area-inset-top)))}#main{flex:none}#opts{bottom:86px!important;top:auto}#opts{max-height:calc(100% - 140px)}#opts .blk:not(#cutB){grid-column:auto;order:-1;align-self:end}#opts .blk:first-child{order:-2}body.cutting #dock{visibility:hidden}body.cutting #dock>*{pointer-events:none}body.cutting #opts{bottom:max(10px,env(safe-area-inset-bottom))!important;padding:2px 16px 4px}body.cutting #cutB>span{margin:0}}
+@media(max-width:380px){#main .seg button{padding:0 7px;font-size:13px}#main .ghost{padding:0 9px;font-size:13px}}
+@media(max-height:520px){
+ #stage{position:fixed;left:0;top:0;width:56%;height:100vh;height:100svh}
+ #sheet{margin-left:56%;min-height:100vh}#sheet #main{top:0;gap:5px;padding:8px}
+ #bReset{left:28%;top:auto;bottom:12px}#toast{left:28%;max-width:52%}
+ #main .seg button{padding:0 7px;font-size:13px}#main .ghost{padding:0 9px;font-size:13px}
+}
 </style>
 <aside id="notes" hidden aria-label="Project notes">
   <button id="bX" class="ghost">Close</button>
@@ -151,7 +168,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
   <tr><td>K</td><td><b>LED loop</b>Opal profile, about 31 ft</td><td>1</td><td>Primary bath ceiling</td></tr>
   <tr><td></td><td><b>Drum pendant</b>32" linen shade, opal diffuser</td><td>1</td><td>Center of the vault, hung from the flat</td></tr>
   <tr><td></td><td><b>Linen sconce</b>Brass arm</td><td>2</td><td>West bed wall, one over each nightstand</td></tr></tbody></table>
-  <p class="small" style="margin-top:8px">Letters match the lighting plan dated 12/18. Lettered lights are 3000K. The pendant and sconces are 2700K. The plan also shows a 31'-6" cove strip along the two bedroom window walls, which is not in this model yet. Two shower cans sit beside the rain heads instead of on top of them.</p>
+  <p class="small" style="margin-top:8px">Letters match the lighting plan dated 12/18. Lettered lights are 3000K on the plan. The pendant and sconces are 2700K. The plan also shows a 31'-6" cove strip along the two bedroom window walls, which is not in this model yet. Two shower cans sit beside the rain heads instead of on top of them.</p>
   <div class="gh"><h3>Renders</h3><div class="seg gl" role="group" aria-label="Render light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div></div>
   <div id="gal"></div>
   <h3>Walk through</h3>
@@ -168,6 +185,6 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
 // if the 3D library never arrives, say so instead of loading forever
 addEventListener('error',e=>{if(!window.__ready&&(e.target?.tagName==='SCRIPT'||e.message))document.getElementById('msg').textContent='The 3D viewer could not start here. Try reloading, or open the link in Safari or Chrome.'},true);
 </script>
-<script type="module" src="viewer.js"></script>
+<script type="module" src="viewer.js?v=28.1"></script>
 </body>
 </html>
