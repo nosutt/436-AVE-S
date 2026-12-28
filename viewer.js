@@ -38,14 +38,14 @@ S.add(sun,sun.target);
 /* ---------- materials ---------- */
 const U={mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1},fur:{value:1},ev:{value:0},cans:{value:new THREE.Vector3()},lamps:{value:new THREE.Vector3()},cove:{value:new THREE.Vector3()},strips:{value:new THREE.Vector3()}};
 const lin=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
-const M={ // base colours and roughness as set in the Blender file
+const M={'Stone - Danube Marble (primary bath)':[1,1,1,.22,0,'danube'],'Stone - Tuscano Grigio Marble (shared bath)':[1,1,1,.22,0,'tuscano'],'Stone - Aurora White Marble (ensuite bath)':[1,1,1,.22,0,'aurora'],'Stone - Joint':[.33,.32,.30,.8],'Metal - Polished Nickel':[.78,.76,.72,.14,1],'Glass - Frosted (toilet room)':[.82,.87,.86,.55], // base colours and roughness as set in the Blender file
  'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.77,.77,.76,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
  'Fixture - Reflector (black)':[.11,.085,.06,.7],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
  'Glass - Opal White (globes, lit 2700K)':[.86,.84,.80,.6],'Device - Rubber Bumper':[.72,.71,.68,.7],'Device - Socket Slots':[.05,.05,.05,.7],'Device - Thermostat Glass':[.03,.03,.035,.15],'Furniture - Matte Black Metal':[.018,.018,.018,.55],'Fixture - Can Bevel White':[.86,.86,.85,.6],'Fixture - Can Rim':[.40,.395,.38,.35],'Furniture - Brass':[.75,.55,.28,.3,1],'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.87,.865,.85,.95],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
  'Porcelain / Acrylic - Gloss White':[.92,.92,.905,.3],'Saddle - Marble':[.8,.79,.76,.2],'Tile - Bath Floor Quartzite 12x12':[1,1,1,.35,0,'stone'],'Tile - Zellige (showers)':[1,1,1,.16,0,'zellige'],
  'Window Frame - White (Marvin-style)':[.88,.88,.86,.35],'Wood - Floors and Thresholds':[1,1,1,.42,0,'wood'],'Wood - Thresholds':[.85,.8,.76,.4,0,'wood'],'Marble - Bath Thresholds':[1.05,1.05,1.05,.3,0,'stone'],
  'Bed - upholstery':[1,1,1,.9,0,'linen'],'Bed - houndstooth throw':[1,1,1,.95,0,'throw'],'Bed - sheet':[.74,.71,.67,.9],'Bed - white linen':[.82,.81,.78,.9],'Bed - quilted muslin':[.56,.5,.42,.9],'Bed - grey':[.2,.18,.17,.9],'Wood - Nightstands (walnut, satin)':[.2,.12,.07,.45],'Wood - Stair Treads and Rails':[1,1,1,.42,0,'wood']};
-const GLOW={ // [day colour, night colour]: only these surfaces glow
+const GLOW={'Fixture - Opal Sconce (lit)':[[.66,.65,.62],[4,3.2,2.2]], // [day colour, night colour]: only these surfaces glow
  'Fixture - Can Face 3000K (lit)':[[.34,.345,.35],[8,6.7,4.9]],'LED Strip - Opal 3000K (lit)':[[.62,.62,.6],[7,5.9,4.4]],'LED Tape - 2700K (emissive)':[[.62,.62,.6],[8,6.7,4.9]],
  'Lamp - Chandelier globe (emission 2700K)':[[.6,.58,.55],[8,6,3.6]],'Acrylic - Opal Diffuser (glowing)':[[.62,.61,.58],[2.9,2.3,1.55]],'Fixture - Linen Shade (lit)':[[.52,.47,.39],[2.2,1.7,1.08]],'Fabric - Drum Shade (ivory linen)':[[.52,.49,.43],[1.25,.8,.48]]};
 const glow=[],RIMS=[],FURN=[]; let TEX={},needShadow=true;
@@ -54,7 +54,7 @@ function surface(name,kind,set,seal){
  const m=M[name]||[.8,.8,.8,.6], metal=!!m[4], wall=name.startsWith('Drywall - Walls'), shell=/Groin Vault|Soffit/.test(name)||(set==='room'&&name==='Drywall - Ceilings');
  const edge=set==='room'&&/^Window/.test(name), skin=edge||(set==='room'&&/^(Drywall|Paint - Trim|Device)/.test(name)); const x=new THREE.MeshStandardMaterial({dithering:true,color:lin(m[0],m[1],m[2]),roughness:m[3],metalness:metal?1:0,map:m[5]?TEX[m[5]]:null,clippingPlanes:CL,side:wall||shell?THREE.DoubleSide:THREE.FrontSide,shadowSide:THREE.BackSide});
  if(name==='Furniture - Brass')x.side=THREE.DoubleSide;
- if(m[5]==='zellige'){x.normalMap=TEX.zelligeN;x.normalScale.set(.8,.8)}
+ if(name.startsWith('Glass - Frosted')){x.transparent=true;x.opacity=.86;x.side=THREE.DoubleSide}
  if(m[3]<.5){x.envMap=ENV; x.envMapIntensity=metal?1:/Porcelain/.test(name)?.22:/Wood - (Floor|Thres|Stair)/.test(name)?.1:.45}
  if(kind==='lm') x.lightMap=TEX[set+'_day'];
  x.onBeforeCompile=s=>{
@@ -67,7 +67,7 @@ function surface(name,kind,set,seal){
    
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(/Can Bevel/.test(name)?'reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);':/Glass - Opal/.test(name)?'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directSpecular*=.3;reflectedLight.indirectDiffuse*=mix(vec3(.55+.45*nv),vec3(1.,.77,.52)*(.62+.72*nv*nv),uMix*step(.02,uTL.r));':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(seal?'if(dot(normalize(vNormal),normalize(vViewPosition))<.02)discard;':'')+(wall||shell?'if(!gl_FrontFacing&&uBack<.5)discard;':'')+(/Trim|Device/.test(name)&&set==='room'?'if(uOpen>.5&&((vWP.x>2.77&&cameraPosition.x>2.95)||(vWP.x<-2.33&&cameraPosition.x<-2.5)||(vWP.z<-2.65&&cameraPosition.z<-2.8)||(vWP.z>2.33&&cameraPosition.z>2.5)))discard;':'')+(skin&&!edge?'if(uOpen>.5&&((vWN.x>.9&&vWP.x>2.75)||(vWN.x<-.9&&vWP.x<-2.3)||(vWN.z<-.9&&vWP.z<-2.6)||(vWN.z>.9&&vWP.z>2.3)))discard;':''))
-   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
+   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':/Stone/.test(name)?'':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=1.-uClay; roughnessFactor=mix(roughnessFactor,.85,uClay);')
    .replace('#include <lights_fragment_maps>',(v?'vec3 L=mix(dec(vLD),nt(dec(vLN)),uMix);':(fm?'vec2 fu=vec2(vLightMapUv.x,clamp(vLightMapUv.y,.001,.999)*.5);vec3 fa=mix(vec3(1.),texture2D(uFM,fu).rgb*1.25,uFur);float fb=mix(1.,texture2D(uFM,fu+vec2(0.,.5)).r*1.25,uFur);vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb)*fa.r,nt(dec(texture2D(uLN,vLightMapUv).rgb)*vec3(fa.g,fa.b,fb)),uMix);':'vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb),nt(dec(texture2D(uLN,vLightMapUv).rgb)),uMix);'))+(set==='floor'?'L+=mix(vec3(.12,.122,.122),vec3(.10,.076,.047)*(1.-.62*uEv),uMix);':'')+`
      irradiance+=L*PI${v?'':'*vSH'};
@@ -77,7 +77,7 @@ function surface(name,kind,set,seal){
    .replace('#include <aomap_fragment>',seal?'reflectedLight.directDiffuse*=0.;reflectedLight.directSpecular*=0.;':kind==='lm'?'{float sm=smoothstep(.3,.7,texture2D(uSM,vLightMapUv).g);reflectedLight.directDiffuse*=sm;reflectedLight.directSpecular*=sm;}':'#include <aomap_fragment>')
    .replace('#include <opaque_fragment>',(wall||shell?`if(!gl_FrontFacing){vec3 b=mix(vec3(.5,.47,.43),vec3(.085,.075,.08),uMix);outgoingLight=b*(.45+.55*abs(dot(normalize(vNormal),normalize(vViewPosition))));}`:'')+'\n#include <opaque_fragment>');
  };
- x.userData.n=name; x.customProgramCacheKey=()=>(/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
+ x.userData.n=name; x.customProgramCacheKey=()=>(/Stone/.test(name)?'stone':/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
 }
 const glass=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,clipping:true,clippingPlanes:CL,uniforms:{uMix:U.mix,uEv:U.ev},
  vertexShader:`attribute vec3 _out;varying vec3 vO,vW;\n#include <clipping_planes_pars_vertex>\nvoid main(){vO=vec3(_out.x,_out.z,-_out.y);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}`,
@@ -116,10 +116,10 @@ function rim(g){ const p=g.attributes.position,ix=g.index.array,id=new Map(),K=n
 function below(g){ const p=g.attributes.position,n=g.attributes.normal,ix=g.index.array,a=[]; for(let i=0;i<ix.length;i+=3){const k=ix[i];const y=p.getY(k)*g.userData.s+g.userData.o;if((n.getY(k)>.5&&y>2.42)||(n.getY(k)>-.5&&y>2.78&&y<2.93))continue;a.push(ix[i],ix[i+1],ix[i+2])} g.setIndex(a) }
 function dress(root,set){ root.updateMatrixWorld(true); const seals=[];
  root.traverse(o=>{ if(!o.isMesh)return; const n=o.material.name, g=o.geometry; o.castShadow=o.receiveShadow=true;
-  if(!/Can lens|Can Bevel|Glass - Opal/.test(n)&&((g.attributes._ld&&!/Brass|Nightstand|Porcelain|Threshold|Bed - |Furniture/.test(n))||/LED Strip/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
+  if(!/Can lens|Can Bevel|Glass - Opal/.test(n)&&((g.attributes._ld&&!/Brass|Nickel|Trim|Stone|Drywall|Nightstand|Porcelain|Threshold|Bed - |Furniture/.test(n))||/LED Strip/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
   if(n==='Glass - Clear (thin)'){o.material=glass;o.castShadow=o.receiveShadow=false;o.renderOrder=5}
   else if(n==='CAP'){o.material=capMat;o.castShadow=o.receiveShadow=false}
-  else if(GLOW[n]){const cove=n.startsWith('LED ');const m=new THREE.MeshBasicMaterial({clippingPlanes:CL,side:/Shade|Opal Diffuser/.test(n)?THREE.DoubleSide:THREE.FrontSide});glow.push([m,...GLOW[n].map(c=>lin(...c)),n.startsWith('Fixture - Can Face')?1:cove?2:0]);o.material=m;o.receiveShadow=false}
+  else if(GLOW[n]){const cove=n.startsWith('LED ');const m=new THREE.MeshBasicMaterial({clippingPlanes:CL,side:/Shade|Opal Diffuser/.test(n)?THREE.DoubleSide:THREE.FrontSide});glow.push([m,...GLOW[n].map(c=>lin(...c)),n.startsWith('Fixture - Can Face')?1:cove?2:n.startsWith('Fixture - Opal S')?3:0]);o.material=m;o.receiveShadow=false}
   else{ const vx=!!g.attributes._ld; o.material=surface(n,vx?'vx':'lm',set); if(!vx)seals.push([o,n]) }
   if(n==='Fixture - Can Rim')RIMS.push(o); if(/^(Bed - |Wood - Nightstands|Furniture|Glass - Opal)/.test(n)||(set==='room'&&n.startsWith('Fixture - Linen Shade')))FURN.push(o);
   o.matrixAutoUpdate=false; o.updateMatrix(); });
@@ -136,14 +136,17 @@ async function loadRoom(){
 }
 let crease,floorP,scanP; const MIR=[],MSH={name:'M',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},vertexShader:'uniform mat4 textureMatrix;varying vec4 vU;void main(){vU=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vU;void main(){gl_FragColor=vec4(texture2DProj(tDiffuse,vU).rgb*vec3(.93,.94,.935),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'};
 const loadFloor=()=>floorP??=(async()=>{
- const L=['floor.json','floor_day.webp','floor_night.webp','zellige.jpg','zellige_n.jpg','floor_sun.jpg'],[m,d,n,h,hn,fs]=await Promise.all(L.map(x=>get(x,SIZE[x]))), max=small?2048:4096;
- TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});TEX.zellige=await texture(h,{srgb:true,mip:true,repeat:true});TEX.zelligeN=await texture(hn,{mip:true,repeat:true});
+ const L=['floor.json','floor_day.webp','floor_night.webp','danube.jpg','tuscano.jpg','aurora.jpg','floor_sun.jpg'],[m,d,n,s1,s2,s3,fs]=await Promise.all(L.map(x=>get(x,SIZE[x]))), max=small?2048:4096;
+ TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});for(const[k,b]of[['danube',s1],['tuscano',s2],['aurora',s3]])TEX[k]=await texture(b,{srgb:true,mip:true,repeat:true});
  TEX.floor_day.channel=TEX.floor_night.channel=1; dress(await model(m),'floor');
  // shadow-only roof plates: no sun can slip in above the ceilings
  for(const[x0,x1,y0,y1]of[[-5.1,4.48,-17.35,-6.4],[-5.1,2.93,-6.4,-2.44],[-5.1,-2.44,-2.44,2.2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.3,y1-y0),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B((x0+x1)/2,(y0+y1)/2,3.075));m.castShadow=true;G.floor.add(m)}
  {const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.44,10.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B(-1.56,-7.76,2.69));m.castShadow=true;G.floor.add(m)} // space above the lower hall ceiling
  // real reflections in the four bath mirrors, drawn only while walking
- for(const[x0,x1,y,s]of[[-4.87,-4.36,-10.869,1],[-4.87,-4.25,-8.330,-1],[.165,1.97,-2.523,-1],[1.43,3.4,-10.523,-1]]){const m=new Reflector(new THREE.PlaneGeometry(x1-x0-.002,.998),{textureWidth:small?1024:1400,textureHeight:Math.round((small?1024:1400)/(x1-x0)),clipBias:.002,multisample:small?2:4,shader:MSH});m.position.copy(B((x0+x1)/2,y,1.605));if(s>0)m.rotation.y=Math.PI;m.visible=st.walk;MIR.push(m);G.floor.add(m)}
+ for(const[nx,ny,rd,Q]of[[0.0,-1.0,0,[[0.6874,-2.5532,1.93,0.0,-1.0,0.4706,1.514],[1.17,-2.5532,1.93,0.0,-1.0,0.4706,1.514],[1.6526,-2.5532,1.93,0.0,-1.0,0.4706,1.514]]],[0.0,-1.0,0,[[1.838,-10.5392,1.793,0.0,-1.0,0.498,1.006],[2.905,-10.5392,1.793,0.0,-1.0,0.498,1.006]]],[0.0,-1.0,0,[[-4.644,-8.3462,1.7855,0.0,-1.0,0.498,0.991]]],[0.0,1.0,0,[[-4.644,-10.8528,1.7855,0.0,1.0,0.498,0.991]]],[1,0,1,[[-4.82,-9.5995,1.676,1,0,0.748,0.748]]]]){ // [facing, round?, panels in one plane]
+  const c=B(Q.reduce((a,q)=>a+q[0],0)/Q.length,Q.reduce((a,q)=>a+q[1],0)/Q.length,Q[0][2]),th=Math.atan2(nx,-ny),P=[],I=[]; let g;
+  if(rd)g=new THREE.CircleGeometry(Q[0][5]/2,48);else{for(const q of Q){const v=B(q[0],q[1],q[2]).sub(c),u=v.x*Math.cos(th)-v.z*Math.sin(th),k=P.length/3,w=q[5]/2,h=q[6]/2;P.push(u-w,-h,0,u+w,-h,0,u+w,h,0,u-w,h,0);I.push(k,k+1,k+2,k,k+2,k+3)}g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals()}
+  const m=new Reflector(g,{textureWidth:small?900:1400,textureHeight:small?900:1000,clipBias:.002,multisample:small?2:4,shader:MSH});m.position.copy(c);m.rotation.y=th;m.visible=st.walk;MIR.push(m);G.floor.add(m)}
  needShadow=true; // stands in for the storey above the stair, shadow only
  done.floor=true;
 })().catch(e=>{floorP=null;throw e});
@@ -170,7 +173,7 @@ const eveTint=k=>{const q=k>3000?(6000-k)/3000:1-(3000-k)/1000*.6,t=tint(k).map(
 const cCan=lin(1,1,1),cEve=lin(1,1,1),offC=lin(1,1,1);
 function lightTo(k){ U.mix.value=k; const e=EV.e; U.ev.value=e; sun.intensity=SUN_E*(1-k); sky.lerpColors(bgD,bgN,k); wallTone.lerpColors(wtD,wtN,k).multiplyScalar(1-.55*e); baseEV=(2.35+(1.1-2.35)*k)*(1+(EVE-1)*e*k); R.toneMappingExposure=baseEV*adapt;
  const t=tint(EV.k),w=eveTint(EV.k),m3=t.map((a,i)=>a+(w[i]-a)*e); U.cans.value.set(...t).multiplyScalar(1-e); U.lamps.value.set(...LAMP).multiplyScalar((1-e)*U.fur.value); U.cove.value.set(...m3); U.strips.value.set(...m3);
- for(const[m,a,b,g]of glow){ if(g===1)cCan.setRGB(...t.map(x=>x*6.85));else if(g===2)cCan.setRGB(...t.map(x=>x*6));else cCan.copy(b); if(g===2)offC.setRGB(...w.map(x=>x*3.4));else offC.copy(a).multiplyScalar(.2).multiply(cEve.setRGB(1.3,.82,.4)); m.color.lerpColors(a,cCan.lerp(offC,e),k) } dirty=4 }
+ for(const[m,a,b,g]of glow){ if(g===1)cCan.setRGB(...t.map(x=>x*6.85));else if(g===2)cCan.setRGB(...t.map(x=>x*6));else if(g===3)cCan.setRGB(...t.map(x=>x*2.9));else cCan.copy(b); if(g===2)offC.setRGB(...w.map(x=>x*3.4));else offC.copy(a).multiplyScalar(.2).multiply(cEve.setRGB(1.3,.82,.4)); m.color.lerpColors(a,cCan.lerp(offC,e),k) } dirty=4 }
 const segLight=()=>seg('sLight',st.eve?2:st.night);
 function fadeLight(ms=900){ const a=U.mix.value,e0=EV.e,n=st.eve?1:st.night,e1=st.eve?1:0; document.documentElement.classList.toggle('night',!!n); tween('light',ms,t=>{const q=ease(t);EV.e=e0+(e1-e0)*q;lightTo(a+(n-a)*q)}) }
 function setLight(n){ if(n===2)return setEve(true); st.night=n; if(st.eve){st.eve=false;$('oEve').setAttribute('aria-checked',false)} segLight(); fadeLight(); setGal(n) }
