@@ -77,7 +77,7 @@ body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-botto
 #bNote{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:var(--panel);box-shadow:0 2px 18px #0002}
 #toast{position:absolute;z-index:6;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);padding:8px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 </style>
-<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v34</p></header>
+<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v35</p></header>
 <button id="bNote" class="ghost" hidden aria-expanded="false" aria-controls="notes">Notes</button>
 <button id="bReset" class="ghost" hidden>Reset model</button>
 <div id="toast" class="card" role="status" hidden></div>
@@ -154,7 +154,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
   <button id="bX" class="ghost">Close</button>
   <h2>A vaulted bedroom, lit to the new lighting plan</h2>
   <p>The front bedroom has a groin vault that rises from a perimeter soffit to a round flat. A dormer cuts through the front of the vault, and an LED strip on top of the soffit washes the plaster from below.</p>
-  <p>The bed sits on the west wall, between two sconces and two nightstands. A doorway on the south side opens to the vestibule, which leads to the bath and the hall. Her closet is through the west wall.</p>
+  <p>The bed sits on the east wall, centered between the two windows, with a nightstand on each side. A doorway on the south side opens to the vestibule, which leads to the bath and the hall. Her closet is through the west wall.</p>
   <div class="kpi"><div><b>16'-1¾"</b><span>Round flat</span></div><div><b>12'-9⅝"</b><span>Dormer sill</span></div><div><b>10'-3"</b><span>Top of soffit and cove</span></div><div><b>36"</b><span>Vestibule and closet doorways</span></div></div>
   <h3>Lighting schedule</h3>
   <table><thead><tr><th></th><th>Fixture</th><th>Qty</th><th>Location</th></tr></thead><tbody>
@@ -166,9 +166,8 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
   <tr><td>G</td><td><b>Exhaust fan</b></td><td>2</td><td>Shared bath and ensuite bath</td></tr>
   <tr><td>I</td><td><b>Step light</b>¾" puck</td><td>10</td><td>Hall and stairs</td></tr>
   <tr><td>K</td><td><b>LED loop</b>Opal profile, about 31 ft</td><td>1</td><td>Primary bath ceiling</td></tr>
-  <tr><td></td><td><b>Drum pendant</b>32" linen shade, opal diffuser</td><td>1</td><td>Center of the vault, hung from the flat</td></tr>
-  <tr><td></td><td><b>Linen sconce</b>Brass arm</td><td>2</td><td>West bed wall, one over each nightstand</td></tr></tbody></table>
-  <p class="small" style="margin-top:8px">Letters match the lighting plan dated 12/18. Lettered lights are 3000K on the plan. The pendant and sconces are 2700K. The plan also shows a 31'-6" cove strip along the two bedroom window walls, which is not in this model yet. Two shower cans sit beside the rain heads instead of on top of them.</p>
+  <tr><td></td><td><b>Drum pendant</b>32" linen shade, opal diffuser</td><td>1</td><td>Center of the vault, hung from the flat</td></tr></tbody></table>
+  <p class="small" style="margin-top:8px">Letters match the lighting plan dated 12/18. Lettered lights are 3000K on the plan. The pendant is 2700K. The plan also shows a 31'-6" cove strip along the two bedroom window walls, which is not in this model yet. Two shower cans sit beside the rain heads instead of on top of them.</p>
   <div class="gh"><h3>Renders</h3><div class="seg gl" role="group" aria-label="Render light"><button data-v="0" aria-pressed="true">Day</button><button data-v="1" aria-pressed="false">Night</button></div></div>
   <div id="gal"></div>
   <h3>Walk through</h3>
@@ -185,6 +184,6 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
 // if the 3D library never arrives, say so instead of loading forever
 addEventListener('error',e=>{if(!window.__ready&&(e.target?.tagName==='SCRIPT'||e.message))document.getElementById('msg').textContent='The 3D viewer could not start here. Try reloading, or open the link in Safari or Chrome.'},true);
 </script>
-<script type="module" src="viewer.js?v=34"></script>
+<script type="module" src="viewer.js?v=35"></script>
 </body>
 </html>

@@ -185,7 +185,7 @@ function parts(){ const f=st.fur||st.scope===1; let ch=false; for(const o of FUR
 /* ---------- cameras ---------- */
 const V={ // positions in file coordinates: [name, scope (null keeps current), camera, target, field of view, sway in degrees (0 = full turn)]
  overview:['Overview',0,[7.4,8.3,1.55],[.1,.25,2.45],40,0], front:['From the front',0,[.05,11.6,2.3],[.05,.2,2.35],34,24], vault:['Up at the vault',null,[.3,-1.25,.75],[-.055,.55,4.2],80,26],
- dormer:['Into the dormer',null,[-1.35,-.75,2.15],[.02,2.75,4.2],46,7], bed:['Bed wall',null,[-.75,2.05,1.6],[.75,-2.3,1.35],62,9], doors:['Doors',null,[1.5,2.1,1.55],[-1.35,-2.3,1.25],62,8], plan:['Whole floor from above',1,null,[-.3,-7.35,0],34,0]};
+ dormer:['Into the dormer',null,[-1.35,-.75,2.15],[.02,2.75,4.2],46,7], bed:['Bed wall',null,[-2.0,1.0,1.6],[2.75,.0,1.2],62,9], doors:['Doors',null,[1.5,2.1,1.55],[-1.35,-2.3,1.25],62,8], plan:['Whole floor from above',1,null,[-.3,-7.35,0],34,0]};
 $('views').innerHTML=Object.entries(V).map(([k,v])=>`<button data-k="${k}" aria-pressed="false">${v[0]}</button>`).join('');
 let padY=0,sway=0,swayT=0,hold=0;
 function pose(k){ const v=V[k],W=stage.clientWidth,H=stage.clientHeight,as=(W-padX)/(H-padY)||1; let p,t=B(...v[3]),f=v[4];
@@ -298,24 +298,39 @@ const look={x:0,y:0}, cv=R.domElement;
 /* two thumbs: the left half of the screen walks, the right half looks. A stick appears wherever the thumb lands and is gone when it lifts. */
 const RAD=52, sticks={L:{el:$('stickL'),out:joy},R:{el:$('stickR'),out:look}}, touch=new Map();
 const curve=q=>{const l=Math.hypot(q.x,q.y);if(l<.1)return[0,0];const k=Math.pow((l-.1)/.9,1.5)/l;return[q.x*k,q.y*k]};
-cv.addEventListener('pointerdown',e=>{ if(!st.walk||(e.pointerType==='mouse'&&e.button))return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,side=x<r.width/2?'L':'R',s=sticks[side];
+cv.addEventListener('pointerdown',e=>{ if(!st.walk||(e.pointerType==='mouse'&&e.button))return; e.preventDefault(); if(e.isPrimary)dropAll(); try{cv.setPointerCapture(e.pointerId)}catch{} const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,side=x<r.width/2?'L':'R',s=sticks[side];
  const t={x,y,t0:performance.now(),far:0,s:s.id===undefined?s:null}; touch.set(e.pointerId,t); if(!t.s)return; s.id=e.pointerId; s.el.style.transform=`translate(${x}px,${y}px)`; s.el.firstElementChild.style.transform=''; s.el.style.opacity=1 });
-cv.addEventListener('pointermove',e=>{ const t=touch.get(e.pointerId); if(!t)return; const r=cv.getBoundingClientRect(); let dx=e.clientX-r.left-t.x,dy=e.clientY-r.top-t.y; const l=Math.hypot(dx,dy); t.far=Math.max(t.far,l); if(!t.s)return;
+cv.addEventListener('pointermove',e=>{ const t=touch.get(e.pointerId); if(!t)return; if(e.pointerType==='mouse'&&!(e.buttons&1)){touch.delete(e.pointerId);letGo(t);return} const r=cv.getBoundingClientRect(); let dx=e.clientX-r.left-t.x,dy=e.clientY-r.top-t.y; const l=Math.hypot(dx,dy); t.far=Math.max(t.far,l); if(!t.s)return;
  if(l>RAD){ if(l>RAD*1.7){const m=1-RAD*1.7/l;t.x+=dx*m;t.y+=dy*m;t.s.el.style.transform=`translate(${t.x}px,${t.y}px)`} dx*=RAD/l;dy*=RAD/l } t.s.el.firstElementChild.style.transform=`translate(${dx}px,${dy}px)`; [t.s.out.x,t.s.out.y]=curve({x:dx/RAD,y:-dy/RAD}); dirty=2 });
-const letGo=t=>{ if(!t.s)return; const s=t.s; s.id=undefined; s.out.x=s.out.y=0; const el=s.el; tween('fade'+el.id,260,k=>{if(s.id===undefined)el.style.opacity=1-k}) };
+const letGo=t=>{ if(!t.s||t.gone)return; t.gone=true; const s=t.s; s.id=undefined; s.out.x=s.out.y=0; const el=s.el; tween('fade'+el.id,260,k=>{if(s.id===undefined)el.style.opacity=1-k}) };
 const dropAll=()=>{for(const t of touch.values())letGo(t);touch.clear();joy.x=joy.y=look.x=look.y=0};
 const push=d=>{const x=W.x+Math.cos(W.yaw)*d,y=W.y+Math.sin(W.yaw)*d;W.path=null;if(open(x,W.y))W.x=x;if(open(W.x,y))W.y=y;dirty=2};
 const rc=new THREE.Raycaster();
 const up=e=>{const t=touch.get(e.pointerId);if(!t)return;touch.delete(e.pointerId);letGo(t);if(!st.walk)return;if(e.type==='pointerup'&&t.far<9&&performance.now()-t.t0<350&&!touch.size){const r=cv.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),C);
   const L=[];for(const g of[G.room,G.floor])g.traverse(o=>{if(o.isMesh&&o.visible&&!o.isLineSegments2&&o.material!==glass&&o.material!==capMat&&o.material.colorWrite)L.push(o)}); const h=rc.intersectObjects(L,false)[0]; if(!h)return; const k=nearest(h.point.x,-h.point.z,40); if(k<0)return; const[x,y]=ctr(k);
   ring.position.set(x,.03,-y);ring.visible=true;tween('ring',900,t=>{ring.material.opacity=(1-t)*.9;ring.scale.setScalar(.6+t)},()=>ring.visible=false); glide(x,y)}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up); cv.addEventListener('wheel',e=>{if(st.walk){e.preventDefault();push(-Math.sign(e.deltaY)*Math.min(.35,Math.abs(e.deltaY)*.004))}},{passive:false});
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up); cv.addEventListener('wheel',e=>{if(st.walk){e.preventDefault();push(-Math.sign(e.deltaY)*Math.min(.35,Math.abs(e.deltaY)*.004))}},{passive:false});
+/* overview: click any spot of the model and the walk starts right there */
+const freeRun=(x,y,a)=>{let d=0;while(d<7&&open(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=.1;return d};
+function spotAt(cx,cy){ const r=cv.getBoundingClientRect(); C.updateMatrixWorld(); rc.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),C);
+ const L=[]; for(const g of[G.room,G.floor])if(g.visible)g.traverse(o=>{if(o.isMesh&&o.visible&&!o.isLineSegments2&&o.material!==glass&&o.material!==capMat&&o.material.colorWrite)L.push(o)});
+ const n=new THREE.Vector3(); for(const h of rc.intersectObjects(L,false)){ if(h.point.y>cut.constant)continue; const q=h.point,e=C.position; if(!st.scope&&((q.x>2.75&&e.x>2.95)||(q.x<-2.3&&e.x<-2.5)||(q.z<-2.6&&e.z<-2.8)||(q.z>2.3&&e.z>2.5)))continue; /* the see-through near walls */ if(h.face){n.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(n.dot(rc.ray.direction)>0)continue} return h.point } return null }
+let going=false;
+async function enterAt(p){ if(going||st.walk)return; going=true; try{ await loadNav(); const d=new THREE.Vector3().subVectors(p,C.position),hz=Math.hypot(d.x,d.z)||1,full=d.length();
+  const k=nearest(p.x-d.x/hz*.15,-(p.z-d.z/hz*.15),Math.ceil(1.2/nav.s)); if(k<0)return; const[x,y]=ctr(k); let a=Math.atan2(-d.z,d.x); if(hz/full<.35||freeRun(x,y,a)<1.5){let best=-1;for(let i=0;i<24;i++){const q=i*Math.PI/12,f=freeRun(x,y,q);if(f>best+.05){best=f;a=q}}}
+  hold=Infinity; ring.position.set(x,.03,-y);ring.visible=true;ring.material.depthTest=false;tween('ring',900,t=>{ring.material.opacity=(1-t)*.95;ring.scale.setScalar(1+t*2)},()=>{ring.visible=false;ring.material.depthTest=true});
+  if(!done.floor){await setScope(1,true);if(!done.floor)return}
+  if(st.motion){ O.enabled=false; const p0=C.position.clone(),q0=C.quaternion.clone(),f0=C.fov,p1=B(x,y,EYE),m=new THREE.PerspectiveCamera(); m.position.copy(p1); m.lookAt(p1.x+Math.cos(a),EYE,p1.z-Math.sin(a)); const f1=stage.clientWidth>stage.clientHeight?68:80;
+   const v0=st.view; await Promise.race([new Promise(r=>setTimeout(r,4000)),new Promise(res=>tween('cam',1100,t=>{const e=ease(t);C.position.lerpVectors(p0,p1,e);C.quaternion.slerpQuaternions(q0,m.quaternion,Math.min(1,e*1.15));C.fov=f0+(f1-f0)*e;C.updateProjectionMatrix();dirty=2},res))]); if(st.view!==v0||st.walk)return }
+  await setWalk(true,[x,y,a]) }catch{toast('That spot did not open. Try again.',3000)}finally{going=false} }
+let press=null; cv.addEventListener('pointerdown',e=>{press=!st.walk&&e.isPrimary&&!e.button?{id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}:null});
+cv.addEventListener('pointerup',e=>{const p=press;press=null;if(!p||st.walk||p.id!==e.pointerId||Math.hypot(e.clientX-p.x,e.clientY-p.y)>7||performance.now()-p.t>450||!window.__ready)return;const h=spotAt(e.clientX,e.clientY);if(h)enterAt(h)});
 $('rooms').innerHTML=ROOMS.map((r,i)=>`<button data-i="${i}">${r[0]}</button>`).join('');
 $('rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=ROOMS[+b.dataset.i];for(const c of $('rooms').children)c.setAttribute('aria-pressed',c===b);glide(r[1],r[2],[r[3],r[4]])});
 const WALK=innerWidth<520||innerHeight<=520?'Walk':'Walk through'; $('bWalk').textContent=WALK;
-async function setWalk(on){ if(on===st.walk)return; if(on){try{await loadNav();await setScope(1,true)}catch{toast('Walk mode did not load. Try again.',4000);return} if(!done.floor)return; tweens.delete('cut'); st.walk=true; setCut(0); if(st.scan)setScan(0); if(st.clay){st.clay=0;seg('sTex',0);U.clay.value=0;tweens.delete('clay')} }else st.walk=false;
+async function setWalk(on,at0){ if(on===st.walk)return; if(on){try{await loadNav();await setScope(1,true)}catch{toast('Walk mode did not load. Try again.',4000);return} if(!done.floor)return; tweens.delete('cut'); st.walk=true; setCut(0); if(st.scan)setScan(0); if(st.clay){st.clay=0;seg('sTex',0);U.clay.value=0;tweens.delete('clay')} }else st.walk=false;
  $('bWalk').setAttribute('aria-pressed',on);$('bWalk').textContent=on?'Exit':WALK;document.body.classList.toggle('walk',on);for(const f of bars)f();O.enabled=!on;tweens.delete('cam');keys.clear();dropAll();
- if(on){$('tags').style.display='none';W.x=ROOMS[0][1];W.y=ROOMS[0][2];W.yaw=Math.atan2(ROOMS[0][4]-W.y,ROOMS[0][3]-W.x);W.pitch=0;W.path=null;fit();eye();dirty=4;for(const c of $('rooms').children)c.setAttribute('aria-pressed',c.dataset.i==='0');toast(matchMedia('(pointer:coarse)').matches?'Left thumb walks. Right thumb looks around.':'Drag the left side to walk and the right side to look. W A S D also works.',6000)}
+ if(on){$('tags').style.display='none';W.x=ROOMS[0][1];W.y=ROOMS[0][2];W.yaw=Math.atan2(ROOMS[0][4]-W.y,ROOMS[0][3]-W.x);W.pitch=0;W.path=null;if(at0)[W.x,W.y,W.yaw]=at0;fit();eye();dirty=4;for(const c of $('rooms').children)c.setAttribute('aria-pressed',!at0&&c.dataset.i==='0');toast(matchMedia('(pointer:coarse)').matches?'Left thumb walks. Right thumb looks around.':'Drag the left side to walk and the right side to look. W A S D also works.',6000)}
  else{$('tags').style.display='';toast('');fit();const d=new THREE.Vector3();C.getWorldDirection(d);O.target.copy(C.position).addScaledVector(d,1);go('plan')} }
 $('bWalk').onclick=()=>setWalk(!st.walk);
 
@@ -338,9 +353,9 @@ function frame(now){
   R.render(S,C);tags()}
 }
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('The 3D view stopped. Reload the page to restart it.')});
-window.__v={setEve,parts,EV,lightTo,W,ROOMS,setWalk,glide,st,C,O,go,setScope,setLight,setScan,THREE,G,S,R,U,redraw:()=>{dirty=4},loadFloor};
+window.__v={spotAt,enterAt,sticks,touch,setEve,parts,EV,lightTo,W,ROOMS,setWalk,glide,st,C,O,go,setScope,setLight,setScan,THREE,G,S,R,U,redraw:()=>{dirty=4},loadFloor};
 fit(); lightTo(0); setGal(0); mark(); requestAnimationFrame(frame);
 try{
- await loadRoom(); $('msg').textContent='Ready'; await go('overview',true); C.position.sub(O.target).multiplyScalar(1.35).applyAxisAngle(UP,-.5).add(O.target); fit(); window.__ready=true; show();
+ await loadRoom(); $('msg').textContent='Ready'; await go('overview',true); C.position.sub(O.target).multiplyScalar(1.35).applyAxisAngle(UP,-.5).add(O.target); fit(); window.__ready=true; show(); toast(matchMedia('(pointer:coarse)').matches?'Tap any spot to step inside.':'Click any spot to step inside.',5000);
  tween('load',600,t=>$('load').style.opacity=1-t,()=>$('load').hidden=true); go('overview'); setTimeout(()=>loadFloor().catch(()=>{}),900);
 }catch(e){ console.error(e); $('msg').textContent='The model did not load. Check your connection and reload the page.' }
