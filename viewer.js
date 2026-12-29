@@ -36,9 +36,9 @@ sun.castShadow=true; sun.shadow.mapSize.set(small?3072:4096,small?2048:3072); Ob
 S.add(sun,sun.target);
 
 /* ---------- materials ---------- */
-const U={mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1},fur:{value:1},ev:{value:0},cans:{value:new THREE.Vector3()},lamps:{value:new THREE.Vector3()},cove:{value:new THREE.Vector3()},strips:{value:new THREE.Vector3()}};
+const U={walk:{value:0},mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1},fur:{value:1},ev:{value:0},cans:{value:new THREE.Vector3()},lamps:{value:new THREE.Vector3()},cove:{value:new THREE.Vector3()},strips:{value:new THREE.Vector3()}};
 const lin=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
-const M={'Stone - Danube Marble (primary bath)':[1,1,1,.22,0,'danube'],'Stone - Tuscano Grigio Marble (shared bath)':[1,1,1,.22,0,'tuscano'],'Stone - Aurora White Marble (ensuite bath)':[1,1,1,.22,0,'aurora'],'Stone - Joint':[.33,.32,.30,.8],'Metal - Polished Nickel':[.78,.76,.72,.14,1],'Glass - Frosted (toilet room)':[.82,.87,.86,.55], // base colours and roughness as set in the Blender file
+const M={'Stone - Danube Marble (primary bath)':[1,1,1,.4,0,'danube'],'Stone - Tuscano Grigio Marble (shared bath)':[1,1,1,.22,0,'tuscano'],'Stone - Aurora White Marble (ensuite bath)':[1,1,1,.22,0,'aurora'],'Stone - Joint':[.33,.32,.30,.8],'Metal - Polished Nickel':[.78,.76,.72,.14,1],'Glass - Frosted (toilet room)':[.82,.87,.86,.55], // base colours and roughness as set in the Blender file
  'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.77,.77,.76,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
  'Fixture - Reflector (black)':[.11,.085,.06,.7],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
  'Glass - Opal White (globes, lit 2700K)':[.86,.84,.80,.6],'Device - Rubber Bumper':[.72,.71,.68,.7],'Device - Socket Slots':[.05,.05,.05,.7],'Device - Thermostat Glass':[.03,.03,.035,.15],'Furniture - Matte Black Metal':[.018,.018,.018,.55],'Fixture - Can Bevel White':[.86,.86,.85,.6],'Fixture - Can Rim':[.40,.395,.38,.35],'Furniture - Brass':[.75,.55,.28,.3,1],'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.87,.865,.85,.95],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
@@ -54,20 +54,21 @@ function surface(name,kind,set,seal){
  const m=M[name]||[.8,.8,.8,.6], metal=!!m[4], wall=name.startsWith('Drywall - Walls'), shell=/Groin Vault|Soffit/.test(name)||(set==='room'&&name==='Drywall - Ceilings');
  const edge=set==='room'&&/^Window/.test(name), skin=edge||(set==='room'&&/^(Drywall|Paint - Trim|Device)/.test(name)); const x=new THREE.MeshStandardMaterial({dithering:true,color:lin(m[0],m[1],m[2]),roughness:m[3],metalness:metal?1:0,map:m[5]?TEX[m[5]]:null,clippingPlanes:CL,side:wall||shell?THREE.DoubleSide:THREE.FrontSide,shadowSide:THREE.BackSide});
  if(name==='Furniture - Brass')x.side=THREE.DoubleSide;
+ // (surfaces are spaced in the model itself; no depth offset on walls)
  if(name.startsWith('Glass - Frosted')){x.transparent=true;x.opacity=.86;x.side=THREE.DoubleSide}
  if(m[3]<.5){x.envMap=ENV; x.envMapIntensity=metal?1:/Porcelain/.test(name)?.22:/Wood - (Floor|Thres|Stair)/.test(name)?.1:.45}
  if(kind==='lm') x.lightMap=TEX[set+'_day'];
  x.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{uMix:U.mix,uEv:U.ev,uClay:U.clay,uBack:shell?U.shell:U.backs,uOpen:U.open,uFur:U.fur,uTC:U.cans,uTL:set==='floor'?U.strips:U.lamps,uTV:U.cove,uFM:{value:kind==='lm'&&set==='room'?TEX.room_fur:null},uLN:{value:kind==='lm'?TEX[set+'_night']:null},uSM:{value:kind==='lm'?TEX[set+'_sun']:null}});
+  Object.assign(s.uniforms,{uWalk:U.walk,uMix:U.mix,uEv:U.ev,uClay:U.clay,uBack:shell?U.shell:U.backs,uOpen:U.open,uFur:U.fur,uTC:U.cans,uTL:set==='floor'?U.strips:U.lamps,uTV:U.cove,uFM:{value:kind==='lm'&&set==='room'?TEX.room_fur:null},uLN:{value:kind==='lm'?TEX[set+'_night']:null},uSM:{value:kind==='lm'?TEX[set+'_sun']:null}});
   const v=kind==='vx', fm=kind==='lm'&&set==='room';
   s.vertexShader=(v?'attribute vec3 _ld;attribute vec3 _ln;varying vec3 vLD;varying vec3 vLN;\n':'attribute vec3 _sh;varying float vSH;\n')+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+(v?'vLD=_ld;vLN=_ln;':'vSH=_sh.x;')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(skin?'vWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);':''));
   if(seal)s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.012,1.);gl_Position.z=q.z/q.w*gl_Position.w;}'); // 12 mm behind the surface: shows only through a gap
   if(skin)s.vertexShader='varying vec3 vWP,vWN;\n'+s.vertexShader;
-  s.fragmentShader='uniform float uMix,uClay,uBack,uOpen,uEv;\n'+(skin?'varying vec3 vWP,vWN;\n':'')+(v?'varying vec3 vLD;varying vec3 vLN;\n':'uniform sampler2D uLN,uSM;varying float vSH;\n')+'vec3 dec(vec3 t){t=pow(min(t,vec3(.992)),vec3(2.2));return t/(1.-t);}\nuniform vec3 uTC,uTL,uTV;vec3 nt(vec3 d){return uTC*d.r+uTL*d.g+uTV*d.b;}\n'+(fm?'uniform sampler2D uFM;uniform float uFur;\n':'')+s.fragmentShader
+  s.fragmentShader='uniform float uWalk,uMix,uClay,uBack,uOpen,uEv;\n'+(skin?'varying vec3 vWP,vWN;\n':'')+(v?'varying vec3 vLD;varying vec3 vLN;\n':'uniform sampler2D uLN,uSM;varying float vSH;\n')+'vec3 dec(vec3 t){t=pow(clamp(t,vec3(0.),vec3(.992)),vec3(2.2));return t/(1.-t);}\nuniform vec3 uTC,uTL,uTV;vec3 nt(vec3 d){return uTC*d.r+uTL*d.g+uTV*d.b;}\n'+(fm?'uniform sampler2D uFM;uniform float uFur;\n':'')+s.fragmentShader
    
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(/Can Bevel/.test(name)?'reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);':/Glass - Opal/.test(name)?'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directSpecular*=.3;reflectedLight.indirectDiffuse*=mix(vec3(.55+.45*nv),vec3(1.,.77,.52)*(.62+.72*nv*nv),uMix*step(.02,uTL.r));':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(seal?'if(dot(normalize(vNormal),normalize(vViewPosition))<.02)discard;':'')+(wall||shell?'if(!gl_FrontFacing&&uBack<.5)discard;':'')+(/Trim|Device/.test(name)&&set==='room'?'if(uOpen>.5&&((vWP.x>2.77&&cameraPosition.x>2.95)||(vWP.x<-2.33&&cameraPosition.x<-2.5)||(vWP.z<-2.65&&cameraPosition.z<-2.8)||(vWP.z>2.33&&cameraPosition.z>2.5)))discard;':'')+(skin&&!edge?'if(uOpen>.5&&((vWN.x>.9&&vWP.x>2.75)||(vWN.x<-.9&&vWP.x<-2.3)||(vWN.z<-.9&&vWP.z<-2.6)||(vWN.z>.9&&vWP.z>2.3)))discard;':''))
-   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':/Stone/.test(name)?'':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
+   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':/Stone|Drywall - Ceil/.test(name)?'':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=1.-uClay; roughnessFactor=mix(roughnessFactor,.85,uClay);')
    .replace('#include <lights_fragment_maps>',(v?'vec3 L=mix(dec(vLD),nt(dec(vLN)),uMix);':(fm?'vec2 fu=vec2(vLightMapUv.x,clamp(vLightMapUv.y,.001,.999)*.5);vec3 fa=mix(vec3(1.),texture2D(uFM,fu).rgb*1.25,uFur);float fb=mix(1.,texture2D(uFM,fu+vec2(0.,.5)).r*1.25,uFur);vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb)*fa.r,nt(dec(texture2D(uLN,vLightMapUv).rgb)*vec3(fa.g,fa.b,fb)),uMix);':'vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb),nt(dec(texture2D(uLN,vLightMapUv).rgb)),uMix);'))+(set==='floor'?'L+=mix(vec3(.12,.122,.122),vec3(.10,.076,.047)*(1.-.62*uEv),uMix);':'')+`
      irradiance+=L*PI${v?'':'*vSH'};
@@ -75,9 +76,9 @@ function surface(name,kind,set,seal){
        radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*min(L,vec3(2.5))*(1.-uClay);
      #endif`)
    .replace('#include <aomap_fragment>',seal?'reflectedLight.directDiffuse*=0.;reflectedLight.directSpecular*=0.;':kind==='lm'?'{float sm=smoothstep(.3,.7,texture2D(uSM,vLightMapUv).g);reflectedLight.directDiffuse*=sm;reflectedLight.directSpecular*=sm;}':'#include <aomap_fragment>')
-   .replace('#include <opaque_fragment>',(wall||shell?`if(!gl_FrontFacing){vec3 b=mix(vec3(.5,.47,.43),vec3(.085,.075,.08),uMix);outgoingLight=b*(.45+.55*abs(dot(normalize(vNormal),normalize(vViewPosition))));}`:'')+'\n#include <opaque_fragment>');
+   .replace('#include <opaque_fragment>',(wall||shell?`if(!gl_FrontFacing){vec3 b=mix(vec3(.5,.47,.43),mix(vec3(.085,.075,.08),vec3(.62,.59,.54),uWalk),uMix);outgoingLight=b*mix(.45+.55*abs(dot(normalize(vNormal),normalize(vViewPosition))),1.,uWalk);}`:'')+'\nif(!(dot(outgoingLight,vec3(1.))<1e4))outgoingLight=vec3(.8);outgoingLight=clamp(outgoingLight,vec3(0.),vec3(40.));\n#include <opaque_fragment>');
  };
- x.userData.n=name; x.customProgramCacheKey=()=>(/Stone/.test(name)?'stone':/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
+ x.userData.n=name; x.customProgramCacheKey=()=>(/Stone|Drywall - Ceil/.test(name)?'stone':/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':''); return x;
 }
 const glass=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,clipping:true,clippingPlanes:CL,uniforms:{uMix:U.mix,uEv:U.ev},
  vertexShader:`attribute vec3 _out;varying vec3 vO,vW;\n#include <clipping_planes_pars_vertex>\nvoid main(){vO=vec3(_out.x,_out.z,-_out.y);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}`,
@@ -88,7 +89,8 @@ const glass=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,cli
   else if(dot(v,normalize(vO))>0.)gl_FragColor=vec4(sky,1.);
   else gl_FragColor=vec4(mix(vec3(.75,.88,1.),vec3(.05,.09,.2),uMix),.2);
   gl_FragColor.rgb*=1.-.6*uEv;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
-const capMat=new THREE.MeshBasicMaterial({color:0x1d1510,side:THREE.DoubleSide,clippingPlanes:CL,toneMapped:false});
+const capN=new THREE.Color('#d6d0c8');
+const capMat=new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:16,color:0x1d1510,side:THREE.DoubleSide,clippingPlanes:CL,toneMapped:false});
 
 /* ---------- loading ---------- */
 const vurl=n=>{const u=new URL(n,base);u.search=new URL(import.meta.url).search;return u};
@@ -137,13 +139,13 @@ async function loadRoom(){
 let crease,floorP,scanP; const MIR=[],MSH={name:'M',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},vertexShader:'uniform mat4 textureMatrix;varying vec4 vU;void main(){vU=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vU;void main(){gl_FragColor=vec4(texture2DProj(tDiffuse,vU).rgb*vec3(.93,.94,.935),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'};
 const loadFloor=()=>floorP??=(async()=>{
  const L=['floor.json','floor_day.webp','floor_night.webp','danube.jpg','tuscano.jpg','aurora.jpg','floor_sun.jpg'],[m,d,n,s1,s2,s3,fs]=await Promise.all(L.map(x=>get(x,SIZE[x]))), max=small?2048:4096;
- TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});for(const[k,b]of[['danube',s1],['tuscano',s2],['aurora',s3]])TEX[k]=await texture(b,{srgb:true,mip:true,repeat:true});
+ TEX.floor_sun=await texture(fs);TEX.floor_day=await texture(d,{max});TEX.floor_night=await texture(n,{max});for(const[k,b,w,h]of[['danube',s1,4.58,2.135],['tuscano',s2,3.62,1.59],['aurora',s3,3.5,1.32]]){const t=TEX[k]=await texture(b,{srgb:true,mip:true,repeat:true,max:small?2048:4096});t.repeat.set(2.4/w,2.4/h)} // real slab photos, metres wide and high
  TEX.floor_day.channel=TEX.floor_night.channel=1; dress(await model(m),'floor');
  // shadow-only roof plates: no sun can slip in above the ceilings
  for(const[x0,x1,y0,y1]of[[-5.1,4.48,-17.35,-6.4],[-5.1,2.93,-6.4,-2.44],[-5.1,-2.44,-2.44,2.2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.3,y1-y0),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B((x0+x1)/2,(y0+y1)/2,3.075));m.castShadow=true;G.floor.add(m)}
- {const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.44,10.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B(-1.56,-7.76,2.69));m.castShadow=true;G.floor.add(m)} // space above the lower hall ceiling
+ if(0){const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.44,10.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.copy(B(-1.56,-7.76,2.69));m.castShadow=true;G.floor.add(m)} // space above the lower hall ceiling
  // real reflections in the four bath mirrors, drawn only while walking
- for(const[nx,ny,rd,Q]of[[0.0,-1.0,0,[[0.6874,-2.5532,1.93,0.0,-1.0,0.4706,1.514],[1.17,-2.5532,1.93,0.0,-1.0,0.4706,1.514],[1.6526,-2.5532,1.93,0.0,-1.0,0.4706,1.514]]],[0.0,-1.0,0,[[1.838,-10.5392,1.793,0.0,-1.0,0.498,1.006],[2.905,-10.5392,1.793,0.0,-1.0,0.498,1.006]]],[0.0,-1.0,0,[[-4.644,-8.3462,1.7855,0.0,-1.0,0.498,0.991]]],[0.0,1.0,0,[[-4.644,-10.8528,1.7855,0.0,1.0,0.498,0.991]]],[1,0,1,[[-4.82,-9.5995,1.676,1,0,0.748,0.748]]]]){ // [facing, round?, panels in one plane]
+ for(const[nx,ny,rd,Q]of[[0.0,-1.0,0,[[0.6874,-2.5565,1.93,0.0,-1.0,0.4706,1.514],[1.17,-2.5565,1.93,0.0,-1.0,0.4706,1.514],[1.6526,-2.5565,1.93,0.0,-1.0,0.4706,1.514]]],[0.0,-1.0,0,[[1.838,-10.5425,1.793,0.0,-1.0,0.498,1.006],[2.905,-10.5425,1.793,0.0,-1.0,0.498,1.006]]],[0.0,-1.0,0,[[-4.644,-8.3495,1.7855,0.0,-1.0,0.498,0.991]]],[0.0,1.0,0,[[-4.644,-10.8495,1.7855,0.0,1.0,0.498,0.991]]],[1,0,1,[[-4.8165,-9.5995,1.676,1,0,0.748,0.748]]]]){ // [facing, round?, panels in one plane]
   const c=B(Q.reduce((a,q)=>a+q[0],0)/Q.length,Q.reduce((a,q)=>a+q[1],0)/Q.length,Q[0][2]),th=Math.atan2(nx,-ny),P=[],I=[]; let g;
   if(rd)g=new THREE.CircleGeometry(Q[0][5]/2,48);else{for(const q of Q){const v=B(q[0],q[1],q[2]).sub(c),u=v.x*Math.cos(th)-v.z*Math.sin(th),k=P.length/3,w=q[5]/2,h=q[6]/2;P.push(u-w,-h,0,u+w,-h,0,u+w,h,0,u-w,h,0);I.push(k,k+1,k+2,k,k+2,k+3)}g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals()}
   const m=new Reflector(g,{textureWidth:small?900:1400,textureHeight:small?900:1000,clipBias:.002,multisample:small?2:4,shader:MSH});m.position.copy(c);m.rotation.y=th;m.visible=st.walk;MIR.push(m);G.floor.add(m)}
@@ -330,7 +332,7 @@ function frame(now){
   let d; if(sway){const w=2*Math.PI/22000,a=sway*Math.sin(swayT*w);swayT+=dt;d=sway*Math.sin(swayT*w)-a} else d=dt*2*Math.PI/75000;
   off.copy(C.position).sub(O.target).applyAxisAngle(UP,d);C.position.copy(O.target).add(off);C.lookAt(O.target);dirty=Math.max(dirty,1) }
  if(O.enabled&&!st.walk)O.update();
- if(dirty>0&&$('box').hidden){dirty--;C.updateMatrixWorld(); S.background.copy(indoors()?wallTone:sky); if(!st.scope&&indoors())S.background.lerp(sky,.45);
+ if(dirty>0&&$('box').hidden){dirty--;C.updateMatrixWorld(); S.background.copy(indoors()?wallTone:sky); U.walk.value=st.walk?1:0; if(st.walk)capMat.color.set('#dddbd8').lerp(capN,U.mix.value).multiplyScalar(1-.5*U.ev.value*U.mix.value);else capMat.color.setHex(0x1d1510); if(!st.scope&&indoors())S.background.lerp(sky,.45);
   if(needShadow){ // the sun is always blocked by the complete floor, whichever scope is showing
    const a=G.room.visible,b=G.floor.visible; G.room.visible=G.floor.visible=true; R.shadowMap.needsUpdate=true; R.render(S,C); G.room.visible=a; G.floor.visible=b; needShadow=false }
   R.render(S,C);tags()}
