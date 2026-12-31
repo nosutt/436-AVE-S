@@ -77,7 +77,7 @@ body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-botto
 #bNote{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:var(--panel);box-shadow:0 2px 18px #0002}
 #toast{position:absolute;z-index:6;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);padding:8px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 </style>
-<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v35</p></header>
+<header id="head" class="card"><h1>436 Ave S, second floor</h1><p>Primary Suite and lighting, model v37</p></header>
 <button id="bNote" class="ghost" hidden aria-expanded="false" aria-controls="notes">Notes</button>
 <button id="bReset" class="ghost" hidden>Reset model</button>
 <div id="toast" class="card" role="status" hidden></div>
@@ -94,10 +94,12 @@ body.walk #dock{bottom:auto;top:max(12px,env(safe-area-inset-top));padding-botto
 </div>
 <section id="opts" class="card" aria-label="Display options">
   <div class="blk nw"><div class="seg" id="sTex" role="group" aria-label="Surface"><button data-v="0" aria-pressed="true">Texture</button><button data-v="1" aria-pressed="false">Clay</button></div></div>
+  <div class="blk"><span>Bedroom ceiling</span><div class="seg" id="sVault" role="group" aria-label="Bedroom ceiling"><button data-v="0" aria-pressed="true">Groin vault</button><button data-v="1" aria-pressed="false">Barrel vault</button></div></div>
+  <div class="blk"><span>Dormer face</span><div class="seg" id="sFace" role="group" aria-label="Dormer face"><button data-v="0" aria-pressed="true">Curved</button><button data-v="1" aria-pressed="false">Straight</button></div></div>
   <div class="blk"><span>Can trim</span><div class="seg" id="sTrim" role="group" aria-label="Can trim"><button data-v="0" aria-pressed="true">Trimless</button><button data-v="1" aria-pressed="false">With rim</button></div></div>
   <div class="blk"><span><label for="temp">Cans and LED strips</label><output id="tempv" for="temp">3000K</output></span><input type="range" id="temp" min="2000" max="6000" step="100" value="3000" aria-label="Light color in kelvins"></div>
   <button class="row" role="switch" id="oEve" aria-checked="false">Evening mode<span class="sw"></span></button>
-  <button class="row bedonly nw" role="switch" id="oFur" aria-checked="true">Furniture and lamps<span class="sw"></span></button>
+  <button class="row bedonly nw" role="switch" id="oFur" aria-checked="true">Furniture<span class="sw"></span></button>
   <button class="row nw" role="switch" id="oLabels" aria-checked="true">Labels<span class="sw"></span></button>
   <button class="row nw" role="switch" id="oCrease" aria-checked="false">Creases<span class="sw"></span></button>
   <button class="row nw" role="switch" id="oSpin" aria-checked="true">Autorotate<span class="sw"></span></button>
@@ -184,6 +186,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}th{tex
 // if the 3D library never arrives, say so instead of loading forever
 addEventListener('error',e=>{if(!window.__ready&&(e.target?.tagName==='SCRIPT'||e.message))document.getElementById('msg').textContent='The 3D viewer could not start here. Try reloading, or open the link in Safari or Chrome.'},true);
 </script>
-<script type="module" src="viewer.js?v=35"></script>
+<script>window.__cfg={pendant:false}</script>
+<script type="module" src="viewer.js?v=37"></script>
 </body>
 </html>
