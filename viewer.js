@@ -39,7 +39,7 @@ S.add(sun,sun.target);
 /* ---------- materials ---------- */
 const U={plA:{value:1},walk:{value:0},mix:{value:0},clay:{value:0},backs:{value:0},shell:{value:0},open:{value:1},fur:{value:1},ev:{value:0},cans:{value:new THREE.Vector3()},lamps:{value:new THREE.Vector3()},cove:{value:new THREE.Vector3()},strips:{value:new THREE.Vector3()}};
 const lin=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
-const M={'Stone - Danube Marble (primary bath)':[1,1,1,.17,0,'danube'],'Stone - Tuscano Grigio Marble (shared bath)':[1,1,1,.17,0,'tuscano'],'Stone - Aurora White Marble (ensuite bath)':[1,1,1,.17,0,'aurora'],'Stone - Joint':[.33,.32,.30,.8],'Metal - Polished Nickel':[.78,.76,.72,.14,1],'Glass - Frosted (toilet room)':[.82,.87,.86,.55], // base colours and roughness as set in the Blender file
+const M={'Stone - Danube Marble (primary bath)':[1,1,1,.48,0,'danube'],'Stone - Tuscano Grigio Marble (shared bath)':[1,1,1,.09,0,'tuscano'],'Stone - Aurora White Marble (ensuite bath)':[1,1,1,.09,0,'aurora'],'Stone - Joint':[.33,.32,.30,.8],'Metal - Polished Nickel':[.78,.76,.72,.14,1],'Glass - Frosted (toilet room)':[.82,.87,.86,.55], // base colours and roughness as set in the Blender file
  'Countertop - White Quartz':[.86,.85,.82,.15],'Device Plate - White':[.77,.77,.76,.35],'Drywall - Ceilings':[.87,.865,.85,.95],'Drywall - Walls':[.87,.865,.85,.95],
  'Fixture - Reflector (black)':[.11,.085,.06,.7],'Hardware - Unlacquered Brass':[.75,.55,.28,.3,1],'Millwork - Closet Painted (warm white)':[.87,.865,.85,.95],'Millwork - Rift White Oak (vanity)':[.42,.3,.19,.45],
  'Glass - Opal White (globes, lit 2700K)':[.86,.84,.80,.6],'Device - Rubber Bumper':[.72,.71,.68,.7],'Device - Socket Slots':[.05,.05,.05,.7],'Device - Thermostat Glass':[.03,.03,.035,.15],'Furniture - Matte Black Metal':[.018,.018,.018,.55],'Fixture - Can Bevel White':[.86,.86,.85,.6],'Fixture - Can Rim':[.40,.395,.38,.35],'Furniture - Brass':[.75,.55,.28,.3,1],'Mirror':[.62,.64,.64,.5],'Paint - Doors (semi-gloss white)':[.87,.865,.85,.95],'Paint - Trim (semi-gloss white)':[.885,.88,.865,.46],'Plaster - Groin Vault (skim-coat, rough)':[.87,.865,.85,.95],
@@ -57,7 +57,7 @@ function surface(name,kind,set,seal){
  if(name==='Furniture - Brass')x.side=THREE.DoubleSide;
  // (surfaces are spaced in the model itself; no depth offset on walls)
  if(name.startsWith('Glass - Frosted')){x.transparent=true;x.opacity=.86;x.side=THREE.DoubleSide}
- if(m[3]<.5){x.envMap=ENV; x.envMapIntensity=metal?1:/Porcelain/.test(name)?.22:/Paint - Trim/.test(name)?.24:/^Stone/.test(name)?.62:/^Window/.test(name)?.5:/Wood - (Floor|Thres|Stair)/.test(name)?.1:.45}
+ if(m[3]<.5){x.envMap=ENV; x.envMapIntensity=metal?1:/Porcelain/.test(name)?.22:/Paint - Trim/.test(name)?.24:/^Stone - Danube/.test(name)?.38:/^Stone/.test(name)?1.:/^Window/.test(name)?.5:/Wood - (Floor|Thres|Stair)/.test(name)?.1:.45}
  if(kind==='lm') x.lightMap=TEX[set+'_day'];
  x.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{uPL:{value:pl?TEX.plaster:null},uPA:U.plA,uWalk:U.walk,uMix:U.mix,uEv:U.ev,uClay:U.clay,uBack:shell?U.shell:U.backs,uOpen:U.open,uFur:U.fur,uTC:U.cans,uTL:set==='floor'?U.strips:U.lamps,uTV:U.cove,uFM:{value:kind==='lm'&&set==='room'?TEX.room_fur:null},uLN:{value:kind==='lm'?TEX[set+'_night']:null},uSM:{value:kind==='lm'?TEX[set+'_sun']:null}});
@@ -69,19 +69,19 @@ function surface(name,kind,set,seal){
    
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(/Can Bevel|Vault [ABC]$/.test(name)?'reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);':/Glass - Opal/.test(name)?'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.directSpecular*=.3;reflectedLight.indirectDiffuse*=mix(vec3(.55+.45*nv),vec3(1.,.77,.52)*(.62+.72*nv*nv),uMix*step(.02,uTL.r));':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(seal?'if(dot(normalize(vNormal),normalize(vViewPosition))<.02)discard;':'')+(wall||shell?'if(!gl_FrontFacing&&uBack<.5)discard;':'')+(/Trim|Device/.test(name)&&set==='room'?'if(uOpen>.5&&((vWP.x>2.77&&cameraPosition.x>2.95)||(vWP.x<-2.33&&cameraPosition.x<-2.5)||(vWP.z<-2.65&&cameraPosition.z<-2.8)||(vWP.z>2.33&&cameraPosition.z>2.5)))discard;':'')+(skin&&!edge?'if(uOpen>.5&&((vWN.x>.9&&vWP.x>2.75)||(vWN.x<-.9&&vWP.x<-2.3)||(vWN.z<-.9&&vWP.z<-2.6)||(vWN.z>.9&&vWP.z>2.3)))discard;':''))
-   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell||/Stair|Millwork|Paint - Doors|Window/.test(name)?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':/Stone|Drywall - Ceil/.test(name)?'':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
+   .replace('#include <map_fragment>','#include <map_fragment>\n '+(wall||shell||/Stair|Millwork|Paint - |Trim|Window/.test(name)?'':v?'if(max(max(vLD.r,vLD.g),max(vLN.r,max(vLN.g,vLN.b)))<.05)discard;':/Stone|Drywall - Ceil/.test(name)?'':'if(max(texture2D(lightMap,vLightMapUv).g,dot(texture2D(uLN,vLightMapUv).rgb,vec3(1.)))<'+'.05'+')discard;')+' diffuseColor.rgb=mix(diffuseColor.rgb,'+CLAY+',uClay);')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(pl?`{vec3 a=abs(vWN);vec2 q=a.y>.6?vWP.xz:a.x>a.z?vec2(vWP.z,vWP.y):vWP.xy;vec2 n=(texture2D(uPL,q/.17).xy*2.-1.)*uPA*(1.-uClay);
      plD=a.y>.6?vec3(n.x,0.,n.y):a.x>a.z?vec3(0.,n.y,n.x):vec3(n.xy,0.);normal=normalize(normal+(viewMatrix*vec4(plD,0.)).xyz*.8);plS=clamp(1.+dot(n,vec2(.62,.78))*1.5,.55,1.5);}`:''))
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=1.-uClay; roughnessFactor=mix(roughnessFactor,.85,uClay);')
    .replace('#include <lights_fragment_maps>',(v?'vec3 L=mix(dec(vLD),nt(dec(vLN)),uMix);':(fm?'vec2 fu=vec2(vLightMapUv.x,clamp(vLightMapUv.y,.001,.999)*.5);vec3 fa=mix(vec3(1.),texture2D(uFM,fu).rgb*1.25,uFur);float fb=mix(1.,texture2D(uFM,fu+vec2(0.,.5)).r*1.25,uFur);vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb)*fa.r,nt(dec(texture2D(uLN,vLightMapUv).rgb)*vec3(fa.g,fa.b,fb)),uMix);':'vec3 L=mix(dec(texture2D(lightMap,vLightMapUv).rgb),nt(dec(texture2D(uLN,vLightMapUv).rgb)),uMix);'))+(set==='floor'?'L+=mix(vec3(.12,.122,.122),vec3(.10,.076,.047)*(1.-.62*uEv),uMix);':'')+`
      irradiance+=L*PI${v?'':'*vSH'}${pl?'*plS':''};
      #if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
-       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*min(L,vec3(2.5))*(1.-uClay);
+       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*min(L,vec3(2.5))*(1.-uClay);${/^Stone/.test(name)?'radiance=min(radiance,vec3(1.5))*mix(vec3(1.),vec3(1.,.9,.76)*(1.-.45*uEv),uMix);':''}
      #endif`)
    .replace('#include <aomap_fragment>',seal?'reflectedLight.directDiffuse*=0.;reflectedLight.directSpecular*=0.;':kind==='lm'?'{float sm=smoothstep(.3,.7,texture2D(uSM,vLightMapUv).g);reflectedLight.directDiffuse*=sm;reflectedLight.directSpecular*=sm;}':'#include <aomap_fragment>')
    .replace('#include <opaque_fragment>',(wall||shell?`if(!gl_FrontFacing){vec3 b=mix(vec3(.5,.47,.43),mix(vec3(.085,.075,.08),vec3(.62,.59,.54),uWalk),uMix);outgoingLight=b*mix(.45+.55*abs(dot(normalize(vNormal),normalize(vViewPosition))),1.,uWalk);}`:'')+'\nif(!(dot(outgoingLight,vec3(1.))<1e4))outgoingLight=vec3(.8);outgoingLight=clamp(outgoingLight,vec3(0.),vec3(40.));\n#include <opaque_fragment>');
  };
- x.userData.n=name; x.customProgramCacheKey=()=>(/Stone|Drywall - Ceil/.test(name)?'stone':/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':'')+(pl?'p':'')+(/Stair|Millwork|Paint - Doors|Window/.test(name)?'r':'')+(/Vault [ABC]$/.test(name)?'v':''); return x;
+ x.userData.n=name; x.customProgramCacheKey=()=>(/Stone|Drywall - Ceil/.test(name)?'stone':/Can Bevel/.test(name)?'bevel':/Glass - Opal/.test(name)?'opal':'')+kind+set+(seal?'L':'')+(/Window|Trim/.test(name)?'w':'')+(edge?'g':'')+(skin?'s':'')+(wall||shell?'b':'')+(x.envMap?'e':'')+(m[5]?'t':'')+(pl?'p':'')+(/Stair|Millwork|Paint - |Trim|Window/.test(name)?'r':'')+(/Vault [ABC]$/.test(name)?'v':''); return x;
 }
 const glassOf=C_=>new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,clipping:true,clippingPlanes:C_,uniforms:{uMix:U.mix,uEv:U.ev},
  vertexShader:`attribute vec3 _out;varying vec3 vO,vW;\n#include <clipping_planes_pars_vertex>\nvoid main(){vO=vec3(_out.x,_out.z,-_out.y);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}`,
@@ -93,6 +93,14 @@ const glassOf=C_=>new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSi
   else gl_FragColor=vec4(mix(vec3(.75,.88,1.),vec3(.05,.09,.2),uMix),.2);
   gl_FragColor.rgb*=1.-.6*uEv;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
 const glass=glassOf(CL),glassF=glassOf(CLF);
+/* bath glass: clear tempered, as on ID-602. Reflection follows Fresnel with a raised index (1.9) so the panels read */
+const IOR=1.9, F0=((IOR-1)/(IOR+1))**2;
+function bathGlass(edge){ const x=new THREE.MeshStandardMaterial({color:edge?0x9fc9bc:0xdff0ea,roughness:edge?.12:.02,metalness:0,envMap:ENV,envMapIntensity:1,transparent:true,depthWrite:false,side:THREE.FrontSide,clippingPlanes:CLF});
+ x.onBeforeCompile=s=>{s.uniforms.uMix=U.mix;s.uniforms.uEv=U.ev;s.fragmentShader='uniform float uMix,uEv;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`float ct=saturate(abs(dot(normal,normalize(vViewPosition))));float F=${F0.toFixed(4)}+${(1-F0).toFixed(4)}*pow(1.-ct,5.);float lit=mix(1.,.62-.3*uEv,uMix);
+  vec3 rf=getIBLRadiance(normalize(vViewPosition),normal,${edge?'.12':'.03'})*lit*mix(vec3(1.),mix(vec3(1.,.93,.84),vec3(.8,.62,.43),uEv),uMix);
+  ${edge?'diffuseColor.a=.78;outgoingLight=vec3(.40,.60,.53)*lit*1.05+rf*F*1.2;':'float A=.075;float k=clamp(F*1.55,0.,.92);diffuseColor.a=A+k*(1.-A);outgoingLight=(vec3(.70,.86,.81)*mix(vec3(1.),vec3(1.,.78,.6),uEv)*lit*A+min(rf,vec3(3.))*k)/diffuseColor.a;'}
+  #include <opaque_fragment>`)}; x.customProgramCacheKey=()=>'bg'+edge; return x }
+const bathG=bathGlass(0),bathE=bathGlass(1);
 const capN=new THREE.Color('#d6d0c8');
 const capMat=new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:16,color:0x1d1510,side:THREE.DoubleSide,clippingPlanes:CL,toneMapped:false});
 
@@ -122,8 +130,9 @@ function rim(g){ const p=g.attributes.position,ix=g.index.array,id=new Map(),K=n
 function below(g){ const p=g.attributes.position,n=g.attributes.normal,ix=g.index.array,a=[]; for(let i=0;i<ix.length;i+=3){const k=ix[i];const y=p.getY(k)*g.userData.s+g.userData.o;if((n.getY(k)>.5&&y>2.42)||(n.getY(k)>-.5&&y>2.78&&y<2.93))continue;a.push(ix[i],ix[i+1],ix[i+2])} g.setIndex(a) }
 function dress(root,set){ root.updateMatrixWorld(true); const seals=[];
  root.traverse(o=>{ if(!o.isMesh)return; const n=o.material.name, g=o.geometry; o.castShadow=o.receiveShadow=true;
-  if(!/Can lens|Can Bevel|Glass - Opal/.test(n)&&((g.attributes._ld&&!/Brass|Nickel|Trim|Stone|Drywall|Nightstand|Porcelain|Threshold|Bed - |Furniture|Window|Stair|Millwork/.test(n))||/LED Strip/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
+  if(!/Can lens|Can Bevel|Glass - Opal|Vault [ABC]$/.test(n)&&((g.attributes._ld&&!/Brass|Nickel|Trim|Stone|Drywall|Nightstand|Porcelain|Threshold|Bed - |Furniture|Window|Stair|Millwork/.test(n))||/LED Strip/.test(n))){g.userData.s=o.matrixWorld.elements[5];g.userData.o=o.matrixWorld.elements[13];below(g)}
   if(n==='Glass - Clear (thin)'){o.material=set==='floor'?glassF:glass;o.castShadow=o.receiveShadow=false;o.renderOrder=5}
+  else if(n==='Glass - Clear Shower'||n==='Glass - Clear Edge'){o.material=n.endsWith('Edge')?bathE:bathG;o.castShadow=o.receiveShadow=false;o.renderOrder=n.endsWith('Edge')?7:6}
   else if(n==='CAP'){o.material=capMat;o.castShadow=o.receiveShadow=false}
   else if(GLOW[n]){const cove=n.startsWith('LED ');const m=new THREE.MeshBasicMaterial({clippingPlanes:set==='floor'?CLF:CL,side:/Shade|Opal Diffuser/.test(n)?THREE.DoubleSide:THREE.FrontSide});glow.push([m,...GLOW[n].map(c=>lin(...c)),n.startsWith('Fixture - Can Face')?1:cove?2:n.startsWith('Fixture - Opal S')?3:0]);o.material=m;o.receiveShadow=false}
   else{ const vx=!!g.attributes._ld; o.material=surface(n,vx?'vx':'lm',set); if(!vx)seals.push([o,n]) }
@@ -186,7 +195,7 @@ function fadeLight(ms=900){ const a=U.mix.value,e0=EV.e,n=st.eve?1:st.night,e1=s
 function setLight(n){ if(n===2)return setEve(true); st.night=n; if(st.eve){st.eve=false;$('oEve').setAttribute('aria-checked',false)} segLight(); fadeLight(); setGal(n) }
 function setEve(on){ if(on===st.eve)return; st.eve=on; $('oEve').setAttribute('aria-checked',on); segLight(); fadeLight() } // only the LED strips: the bedroom soffit, and the baths and closets on the full floor
 const vkey=()=>st.vault?(st.face?'C':'B'):st.face?'A':'0';
-function setVault(){ const k=vkey(); for(const[o,q]of VLT)o.visible=q===k; for(const q in creases)creases[q].visible=st.crease&&q===k; TG[1].p.copy(B(-.06,st.face?2.42:1.93,3.92)); needShadow=true; dirty=6 }
+function setVault(){ const k=vkey(); for(const[o,q]of VLT)o.visible=q===k; for(const q in creases)creases[q].visible=st.crease&&q===k; TG[1].p.copy(B(-.06,st.face?2.26:1.93,3.92)); needShadow=true; dirty=6 }
 function parts(){ setVault(); const f=st.fur||st.scope===1; let ch=false; for(const o of FURN)if(o.visible!==f){o.visible=f;ch=true} for(const o of RIMS)o.visible=!!st.rim; U.fur.value=f?1:0; if(ch){needShadow=true;lightTo(U.mix.value)} dirty=6 }
 
 /* ---------- cameras ---------- */
